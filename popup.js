@@ -2,9 +2,8 @@
  * Untube — popup.js
  *
  * Fast, context-aware popup UI driven solely by `Untube` in `rules.js`.
- * Shows only relevant switches for the current YouTube page by default,
- * offers 3 one-click modes (Clean / Focus / Fastest), collapsible parent
- * groups, and a calm paused state when turned off.
+ * Groups controls into clean monochrome cards, keeps nested options inside
+ * a recessed sub-tray, and shows only the active YouTube page's controls.
  */
 (() => {
   'use strict';
@@ -194,6 +193,13 @@
       return label;
     }
 
+    function createSeparator() {
+      const sep = doc.createElement('div');
+      sep.className = 'row-sep';
+      sep.setAttribute('aria-hidden', 'true');
+      return sep;
+    }
+
     function createOptionRow(opt, isSub, visibleChildren) {
       const disabled = rules.isOptionDisabledInUi(currentSettings, opt);
       const row = doc.createElement('div');
@@ -265,37 +271,68 @@
       return row;
     }
 
+    function createCard(entries) {
+      const card = doc.createElement('div');
+      card.className = 'card';
+      entries.forEach((entry, idx) => {
+        if (idx > 0) {
+          card.appendChild(createSeparator());
+        }
+        card.appendChild(createOptionRow(entry.opt, false, entry.visibleChildren));
+
+        if (entry.visibleChildren.length > 0 && expandedParents.has(entry.opt.key)) {
+          const tray = doc.createElement('div');
+          tray.className = 'sub-tray';
+          entry.visibleChildren.forEach((child, childIdx) => {
+            if (childIdx > 0) {
+              tray.appendChild(createSeparator());
+            }
+            tray.appendChild(createOptionRow(child, true, []));
+          });
+          card.appendChild(tray);
+        }
+      });
+      return card;
+    }
+
     function renderOptions() {
       const viewOpts = rules.getOptionsForView(currentTab, pageContext);
       const visibleKeys = new Set(viewOpts.map((opt) => opt.key));
       const fragment = doc.createDocumentFragment();
 
-      let sawTurboDivider = false;
+      const primaryEntries = [];
+      const turboEntries = [];
+      let inTurbo = false;
       let hasAnyParents = false;
+
       for (const opt of viewOpts) {
-        // Render children only under their expanded parent row.
         if (opt.parent && visibleKeys.has(opt.parent)) {
           continue;
         }
-
-        if (currentTab === 'speed' && opt.section === 'Turbo' && !sawTurboDivider) {
-          sawTurboDivider = true;
-          const div = doc.createElement('div');
-          div.className = 'group-divider';
-          div.textContent = 'Extra speed';
-          fragment.appendChild(div);
+        if (currentTab === 'speed' && opt.section === 'Turbo') {
+          inTurbo = true;
         }
 
         const allChildren = childrenByParent.get(opt.key) || [];
         const visibleChildren = allChildren.filter((c) => visibleKeys.has(c.key));
-        if (visibleChildren.length > 0) hasAnyParents = true;
-        fragment.appendChild(createOptionRow(opt, false, visibleChildren));
-
-        if (visibleChildren.length > 0 && expandedParents.has(opt.key)) {
-          for (const child of visibleChildren) {
-            fragment.appendChild(createOptionRow(child, true, []));
-          }
+        if (visibleChildren.length > 0) {
+          hasAnyParents = true;
         }
+
+        const bucket = inTurbo ? turboEntries : primaryEntries;
+        bucket.push({ opt, visibleChildren });
+      }
+
+      if (primaryEntries.length > 0) {
+        fragment.appendChild(createCard(primaryEntries));
+      }
+
+      if (turboEntries.length > 0) {
+        const label = doc.createElement('div');
+        label.className = 'section-label';
+        label.textContent = 'Extra speed';
+        fragment.appendChild(label);
+        fragment.appendChild(createCard(turboEntries));
       }
 
       optionsContainer.classList.toggle('has-parents', hasAnyParents);
@@ -312,8 +349,7 @@
       activeView.hidden = !enabled;
 
       const activeCount = countActiveOptions(settings);
-      activeCountEl.textContent = enabled ? `${activeCount} on` : 'Off';
-      activeCountEl.classList.toggle('is-paused', !enabled);
+      activeCountEl.textContent = enabled ? `${activeCount} active` : 'Paused';
 
       resetButton.disabled = isDefaultSettings(settings);
 
