@@ -2,15 +2,17 @@
  * Unhook NG — rules.js
  *
  * Single source of truth for all extension options, defaults, validation,
- * effective-state logic, redirect paths, and CSS rule generation.
+ * effective-state logic, redirect paths, CSS rule generation, and dynamic
+ * declarativeNetRequest (DNR) network rules.
  *
  * Pure data + pure functions only. No DOM access, no storage access,
  * no load-time side effects. Exposed as a frozen `globalThis.UnhookNG` object.
  *
  * Honest limits:
  * - Targets desktop https://www.youtube.com only (not m.youtube.com or embeds).
- * - Relies on YouTube's public DOM structure and URL routes, which YouTube may
- *   change without notice.
+ * - Does NOT monkey-patch window.fetch or prune YouTube's internal JSON, so
+ *   YouTube layout/JSON changes will not break playback.
+ * - Relies on YouTube's public DOM structure and long-lived URL routes.
  * - Settings are local to the browser profile (`storage.local`).
  */
 (() => {
@@ -18,12 +20,15 @@
 
   const MASTER_KEY = 'enabled';
   const SUBSCRIPTIONS_URL = 'https://www.youtube.com/feed/subscriptions';
+  const SEARCH_VIDEOS_SP = 'EgIQAQ==';
   const REDIRECT_PATHS = new Set(['/', '/feed/trending']);
+  const HEAVY_HIDE = ' { display: none !important; content-visibility: hidden !important; contain: strict !important; }';
 
-  // Existing v1.6 storage keys are preserved verbatim for seamless upgrades.
+  // Existing v1.6/v2.0 storage keys are preserved verbatim for seamless upgrades.
   const OPTIONS = [
     {
       key: 'hideHomeFeed',
+      section: 'Distractions',
       label: 'Hide Home Feed',
       defaultValue: true,
       paths: ['/'],
@@ -31,7 +36,8 @@
         'ytd-browse[page-subtype="home"] ytd-rich-grid-renderer',
         'ytd-browse[page-subtype="home"] #chips-wrapper',
         'ytd-browse[page-subtype="home"] ytd-feed-filter-chip-bar-renderer',
-      ].join(', ') + ' { display: none !important; }',
+        'ytd-browse[page-subtype="home"] ytd-continuation-item-renderer',
+      ].join(', ') + HEAVY_HIDE,
     },
     {
       key: 'redirectToSubscriptions',
@@ -45,7 +51,7 @@
       key: 'hideVideoSidebar',
       label: 'Hide Video Sidebar',
       defaultValue: false,
-      css: 'ytd-watch-flexy #secondary { display: none !important; }',
+      css: 'ytd-watch-flexy #secondary' + HEAVY_HIDE,
     },
     {
       key: 'hideRecommended',
@@ -53,7 +59,10 @@
       parent: 'hideVideoSidebar',
       parentMode: 'subsumedBy',
       defaultValue: true,
-      css: 'ytd-watch-flexy #related { display: none !important; }',
+      css: [
+        'ytd-watch-flexy #related',
+        'ytd-watch-flexy #related ytd-continuation-item-renderer',
+      ].join(', ') + HEAVY_HIDE,
     },
     {
       key: 'hideLiveChat',
@@ -61,6 +70,7 @@
       parent: 'hideVideoSidebar',
       parentMode: 'subsumedBy',
       defaultValue: false,
+      hint: 'Hides live chat and blocks live chat polling requests.',
       css: 'ytd-watch-flexy #chat-container, ytd-watch-flexy ytd-live-chat-frame { display: none !important; }',
     },
     {
@@ -95,6 +105,7 @@
       key: 'hideShorts',
       label: 'Hide Shorts',
       defaultValue: true,
+      hint: 'Hides Shorts UI and blocks Shorts reel API requests.',
       css: [
         'ytd-guide-entry-renderer:has(a[href^="/shorts"])',
         'ytd-mini-guide-entry-renderer:has(a[href^="/shorts"])',
@@ -118,7 +129,10 @@
       key: 'hideComments',
       label: 'Hide Comments',
       defaultValue: false,
-      css: 'ytd-watch-flexy ytd-comments#comments { display: none !important; }',
+      css: [
+        'ytd-watch-flexy ytd-comments#comments',
+        'ytd-watch-flexy ytd-comments#comments ytd-continuation-item-renderer',
+      ].join(', ') + HEAVY_HIDE,
     },
     {
       key: 'hideProfilePhotos',
@@ -194,6 +208,7 @@
       parent: 'hideTopHeader',
       parentMode: 'subsumedBy',
       defaultValue: false,
+      hint: 'Hides the bell button and blocks notification API polling.',
       css: 'ytd-notification-topbar-button-renderer { display: none !important; }',
     },
     {
@@ -219,10 +234,61 @@
         'ytd-guide-section-renderer:has(a[href="/feed/subscriptions"]):not(:has(a[href="/"]))',
       ].join(', ') + ' { display: none !important; }',
       pathCss: {
-        '/feed/subscriptions': 'ytd-browse[page-subtype="subscriptions"] ytd-rich-grid-renderer { display: none !important; }',
+        '/feed/subscriptions': [
+          'ytd-browse[page-subtype="subscriptions"] ytd-rich-grid-renderer',
+          'ytd-browse[page-subtype="subscriptions"] ytd-continuation-item-renderer',
+        ].join(', ') + HEAVY_HIDE,
       },
     },
+    {
+      key: 'blockTelemetry',
+      section: 'Performance',
+      label: 'Block Telemetry & Beacons',
+      defaultValue: true,
+      hint: 'Blocks YouTube logging/QoE beacons while preserving watch history.',
+      css: '',
+    },
+    {
+      key: 'hideSkeletons',
+      label: 'Hide Skeletons & Ghosts',
+      defaultValue: true,
+      hint: 'Hides loading skeleton placeholders and ghost grids.',
+      css: '#home-page-skeleton, #watch-page-skeleton, .watch-skeleton, ytd-ghost-grid-renderer { display: none !important; }',
+    },
+    {
+      key: 'disableAmbientMode',
+      label: 'Disable Ambient Mode (GPU)',
+      defaultValue: true,
+      hint: 'Stops the animated blur canvas behind the video player.',
+      css: '#cinematics, #cinematics-container, ytd-watch-flexy #cinematics { display: none !important; content-visibility: hidden !important; }',
+    },
+    {
+      key: 'disableHoverPreviews',
+      label: 'Disable Hover Video Previews',
+      defaultValue: true,
+      hint: 'Stops hover preview players and blocks animated WebP preview downloads.',
+      css: 'ytd-video-preview, #video-preview, #mouseover-overlay, #hover-overlays { display: none !important; }',
+    },
+    {
+      key: 'searchVideosOnly',
+      label: 'Search: Videos Only',
+      defaultValue: false,
+      hint: 'Applies YouTube server-side video filter (&sp=EgIQAQ==); hides channels and playlists in search.',
+      css: '',
+    },
   ].map((opt) => Object.freeze(opt));
+
+  const NETWORK_OPTION_KEYS = Object.freeze([
+    MASTER_KEY,
+    'hideHomeFeed',
+    'redirectToSubscriptions',
+    'blockTelemetry',
+    'disableHoverPreviews',
+    'hideLiveChat',
+    'hideShorts',
+    'hideNotifications',
+    'searchVideosOnly',
+  ]);
 
   const OPTION_BY_KEY = new Map(OPTIONS.map((opt) => [opt.key, opt]));
 
@@ -304,6 +370,169 @@
     );
   }
 
+  function getFilteredSearchUrl(settings, href) {
+    if (!isEffective(settings, 'searchVideosOnly')) {
+      return null;
+    }
+    if (typeof href !== 'string' || href.length === 0) {
+      return null;
+    }
+    let url;
+    try {
+      url = new URL(href);
+    } catch (_err) {
+      return null;
+    }
+    if (url.origin !== 'https://www.youtube.com') {
+      return null;
+    }
+    if (normalizePathname(url.pathname) !== '/results') {
+      return null;
+    }
+    if (!url.searchParams.has('search_query') || url.searchParams.has('sp')) {
+      return null;
+    }
+    url.searchParams.set('sp', SEARCH_VIDEOS_SP);
+    return url.toString();
+  }
+
+  function buildNetworkRules(settings) {
+    if (!settings || !settings[MASTER_KEY]) {
+      return [];
+    }
+    const rules = [];
+
+    if (isEffective(settings, 'redirectToSubscriptions')) {
+      rules.push({
+        id: 1,
+        priority: 1,
+        action: {
+          type: 'redirect',
+          redirect: { url: SUBSCRIPTIONS_URL },
+        },
+        condition: {
+          regexFilter: '^https://www\\.youtube\\.com/(feed/trending/?)?(\\?.*)?$',
+          resourceTypes: ['main_frame'],
+        },
+      });
+    }
+
+    if (isEffective(settings, 'searchVideosOnly')) {
+      // Priority-2 allow keeps user-chosen filters (any existing `sp=` param) untouched
+      // without using negative lookahead, which RE2 does not support.
+      rules.push(
+        {
+          id: 2,
+          priority: 2,
+          action: { type: 'allow' },
+          condition: {
+            regexFilter: '^https://www\\.youtube\\.com/results\\?(?:[^#]*&)?sp=',
+            resourceTypes: ['main_frame'],
+          },
+        },
+        {
+          id: 3,
+          priority: 1,
+          action: {
+            type: 'redirect',
+            redirect: {
+              transform: {
+                queryTransform: {
+                  addOrReplaceParams: [{ key: 'sp', value: SEARCH_VIDEOS_SP }],
+                },
+              },
+            },
+          },
+          condition: {
+            regexFilter: '^https://www\\.youtube\\.com/results\\?.*search_query=',
+            resourceTypes: ['main_frame'],
+          },
+        }
+      );
+    }
+
+    if (isEffective(settings, 'blockTelemetry')) {
+      // Never block /api/stats/watchtime or /api/stats/playback so Watch History stays intact.
+      const telemetryRules = [
+        [10, '||www.youtube.com/youtubei/v1/log_event', ['xmlhttprequest', 'ping', 'other']],
+        [11, '||www.youtube.com/api/stats/qoe', ['xmlhttprequest', 'ping', 'image', 'other']],
+        [12, '||www.youtube.com/api/stats/atr', ['xmlhttprequest', 'ping', 'image', 'other']],
+        [13, '||www.youtube.com/ptracking', ['xmlhttprequest', 'ping', 'image', 'other']],
+        [14, '||www.youtube.com/pcs/activeview', ['xmlhttprequest', 'ping', 'image', 'other']],
+        [15, '||www.youtube.com/generate_204', ['xmlhttprequest', 'ping', 'image', 'other']],
+      ];
+      for (const [id, urlFilter, resourceTypes] of telemetryRules) {
+        rules.push({
+          id,
+          priority: 1,
+          action: { type: 'block' },
+          condition: { urlFilter, resourceTypes },
+        });
+      }
+    }
+
+    if (isEffective(settings, 'disableHoverPreviews')) {
+      rules.push({
+        id: 20,
+        priority: 1,
+        action: { type: 'block' },
+        condition: {
+          urlFilter: '||i.ytimg.com/an_webp/',
+          resourceTypes: ['image', 'other'],
+        },
+      });
+    }
+
+    if (isEffective(settings, 'hideLiveChat')) {
+      rules.push(
+        {
+          id: 21,
+          priority: 1,
+          action: { type: 'block' },
+          condition: {
+            urlFilter: '||www.youtube.com/youtubei/v1/live_chat/',
+            resourceTypes: ['xmlhttprequest', 'other'],
+          },
+        },
+        {
+          id: 22,
+          priority: 1,
+          action: { type: 'block' },
+          condition: {
+            urlFilter: '||www.youtube.com/live_chat?',
+            resourceTypes: ['sub_frame'],
+          },
+        }
+      );
+    }
+
+    if (isEffective(settings, 'hideShorts')) {
+      rules.push({
+        id: 23,
+        priority: 1,
+        action: { type: 'block' },
+        condition: {
+          urlFilter: '||www.youtube.com/youtubei/v1/reel/',
+          resourceTypes: ['xmlhttprequest', 'other'],
+        },
+      });
+    }
+
+    if (isEffective(settings, 'hideNotifications')) {
+      rules.push({
+        id: 24,
+        priority: 1,
+        action: { type: 'block' },
+        condition: {
+          urlFilter: '||www.youtube.com/youtubei/v1/notification/',
+          resourceTypes: ['xmlhttprequest', 'other'],
+        },
+      });
+    }
+
+    return rules;
+  }
+
   function buildCss(settings, pathname) {
     if (!settings || !settings[MASTER_KEY]) {
       return '';
@@ -335,7 +564,9 @@
   globalThis.UnhookNG = Object.freeze({
     MASTER_KEY,
     SUBSCRIPTIONS_URL,
+    SEARCH_VIDEOS_SP,
     REDIRECT_PATHS,
+    NETWORK_OPTION_KEYS,
     OPTIONS: Object.freeze(OPTIONS),
     DEFAULTS,
     getBrowserApi,
@@ -346,6 +577,8 @@
     isOptionDisabledInUi,
     isEffective,
     shouldRedirect,
+    getFilteredSearchUrl,
+    buildNetworkRules,
     buildCss,
   });
 })();

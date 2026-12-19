@@ -3,12 +3,12 @@
  *
  * MV3 background service worker (Chrome/Brave) / background script (Firefox).
  * Seeds missing default settings on install without overwriting existing user
- * choices, and keeps the declarativeNetRequest redirect ruleset aligned with
- * the effective `redirectToSubscriptions` state.
+ * choices, and keeps dynamic declarativeNetRequest rules aligned with
+ * `UnhookNG.buildNetworkRules(settings)`.
  *
  * Honest limits:
- * - Only manages the `redirectToSubscriptions` static ruleset.
- * - Client-side SPA clicks on YouTube are handled by `unhook.js`.
+ * - Client-side SPA clicks/navigation on YouTube are handled by `unhook.js`.
+ * - Dynamic rule updates are serialized so concurrent changes never collide.
  */
 if (typeof globalThis.UnhookNG === 'undefined' && typeof importScripts === 'function') {
   importScripts('rules.js');
@@ -17,8 +17,6 @@ if (typeof globalThis.UnhookNG === 'undefined' && typeof importScripts === 'func
 (() => {
   'use strict';
 
-  const RULESET_ID = 'redirectToSubscriptions';
-  const REDIRECT_DEPS = ['enabled', 'hideHomeFeed', 'redirectToSubscriptions'];
   const LOG_PREFIX = '[Unhook NG]';
 
   async function seedMissingDefaults(browserAPI, rules) {
@@ -43,19 +41,20 @@ if (typeof globalThis.UnhookNG === 'undefined' && typeof importScripts === 'func
     }
   }
 
-  async function syncRedirectRuleset(browserAPI, rules) {
+  async function syncNetworkRules(browserAPI, rules) {
     try {
-      const raw = await browserAPI.storage.local.get(REDIRECT_DEPS);
+      const raw = await browserAPI.storage.local.get(rules.NETWORK_OPTION_KEYS);
       const settings = rules.normalizeSettings(raw);
-      const shouldEnable = rules.isEffective(settings, 'redirectToSubscriptions');
+      const addRules = rules.buildNetworkRules(settings);
+      const existing = await browserAPI.declarativeNetRequest.getDynamicRules();
+      const removeRuleIds = existing.map((rule) => rule.id);
 
-      await browserAPI.declarativeNetRequest.updateEnabledRulesets(
-        shouldEnable
-          ? { enableRulesetIds: [RULESET_ID] }
-          : { disableRulesetIds: [RULESET_ID] }
-      );
+      await browserAPI.declarativeNetRequest.updateDynamicRules({
+        removeRuleIds,
+        addRules,
+      });
     } catch (err) {
-      console.error(`${LOG_PREFIX} Failed to sync redirect ruleset:`, err);
+      console.error(`${LOG_PREFIX} Failed to sync network rules:`, err);
     }
   }
 
@@ -73,24 +72,28 @@ if (typeof globalThis.UnhookNG === 'undefined' && typeof importScripts === 'func
     return;
   }
 
+  let syncQueue = Promise.resolve();
+  function enqueueSync() {
+    syncQueue = syncQueue
+      .then(() => syncNetworkRules(browserAPI, rules))
+      .catch((err) => {
+        console.error(`${LOG_PREFIX} Network rule queue error:`, err);
+      });
+    return syncQueue;
+  }
+
   browserAPI.runtime.onInstalled.addListener(() => {
-    seedMissingDefaults(browserAPI, rules).then(() => {
-      syncRedirectRuleset(browserAPI, rules);
-    });
+    seedMissingDefaults(browserAPI, rules).then(() => enqueueSync());
   });
 
   browserAPI.runtime.onStartup.addListener(() => {
-    syncRedirectRuleset(browserAPI, rules);
+    enqueueSync();
   });
 
   browserAPI.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== 'local') return;
-    if (
-      changes[rules.MASTER_KEY] ||
-      changes.hideHomeFeed ||
-      changes.redirectToSubscriptions
-    ) {
-      syncRedirectRuleset(browserAPI, rules);
+    if (rules.NETWORK_OPTION_KEYS.some((key) => Object.prototype.hasOwnProperty.call(changes, key))) {
+      enqueueSync();
     }
   });
 })();

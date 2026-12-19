@@ -51,6 +51,13 @@
     function renderOptionList() {
       const fragment = doc.createDocumentFragment();
       for (const opt of rules.OPTIONS) {
+        if (opt.section) {
+          const heading = doc.createElement('div');
+          heading.className = 'section-title';
+          heading.textContent = opt.section;
+          fragment.appendChild(heading);
+        }
+
         const label = doc.createElement('label');
         label.className = opt.parent ? 'option sub' : 'option';
 
@@ -78,7 +85,7 @@
         const disabled = rules.isOptionDisabledInUi(settings, opt);
         checkbox.disabled = disabled;
         label.classList.toggle('is-disabled', disabled);
-        label.title = disabled ? buildDisabledReason(settings, opt) : '';
+        label.title = disabled ? buildDisabledReason(settings, opt) : (opt.hint || '');
       }
     }
 

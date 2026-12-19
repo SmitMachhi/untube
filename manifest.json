@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Unhook NG",
-  "version": "2.0.0",
-  "description": "Hide YouTube related videos, shorts, comments, suggestions wall, homepage recommendations, trending, and other distractions.",
+  "version": "2.1.0",
+  "description": "Hide YouTube distractions and cut wasted telemetry, skeletons, hover previews, and background polling for faster browsing.",
   "icons": {
     "32": "icons/unhook.png",
     "128": "icons/unhook_128.png"
@@ -12,7 +12,8 @@
     "declarativeNetRequestWithHostAccess"
   ],
   "host_permissions": [
-    "*://www.youtube.com/*"
+    "*://www.youtube.com/*",
+    "*://i.ytimg.com/*"
   ],
   "action": {
     "default_icon": {
@@ -21,15 +22,6 @@
     },
     "default_title": "Unhook NG",
     "default_popup": "popup.html"
-  },
-  "declarative_net_request": {
-    "rule_resources": [
-      {
-        "id": "redirectToSubscriptions",
-        "enabled": false,
-        "path": "redirect_to_subscriptions_ruleset.json"
-      }
-    ]
   },
   "background": {
     "service_worker": "sync_rulesets.js",
