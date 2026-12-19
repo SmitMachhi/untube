@@ -14,13 +14,13 @@ A minimal, zero-dependency browser extension (MV3) that hides YouTube distractio
 Designed to stay working across YouTube updates for 1+ years (zero `window.fetch` patches, zero internal JSON pruning):
 
 1. **Optional server-side search filter (`Search: Videos Only`, OFF by default):** adds `&sp=EgIQAQ==` to `/results?search_query=...` when no custom `sp=` filter is set. Left OFF by default so channels and playlists stay visible in search results.
-2. **Browser network-layer blocking (dynamic DNR):** blocks telemetry/QoE beacons (`log_event`, `/api/stats/qoe`, `/api/stats/atr`, `ptracking`, `pcs/activeview`, `generate_204`), animated WebP hover previews (`i.ytimg.com/an_webp/`), and API polling tied to hidden features (`live_chat`, `reel`, `notification`). Watch history endpoints (`/api/stats/watchtime`, `/api/stats/playback`) are never blocked.
+2. **Browser network-layer blocking (dynamic DNR):** blocks telemetry/QoE beacons (`log_event`, `/api/stats/qoe`, `/api/stats/atr`, `ptracking`, `pcs/activeview`, `generate_204`), animated WebP hover previews (`i.ytimg.com/an_webp/`), and API polling tied to hidden features (`live_chat`, `reel`, `notification`, `youchat`). Watch history endpoints (`/api/stats/watchtime`, `/api/stats/playback`) are never blocked.
 3. **Skeleton, lazy-loader & GPU killers:** hides `#home-page-skeleton`, `#watch-page-skeleton`, `ytd-ghost-grid-renderer`, Ambient Mode blur canvas (`#cinematics`), `ytd-video-preview`, and `ytd-continuation-item-renderer` inside hidden feeds to stop infinite-scroll `IntersectionObserver` fetches.
 4. **Instant CSS safety net (`document_start`):** applies `display: none` plus `content-visibility: hidden` / `contain: strict` on heavy hidden containers before first paint.
 
 ## Default behavior
 
-- **Enabled (Distractions):** Hide Home Feed, Hide Recommended, Hide End Screen Cards, Hide Shorts, Hide Mixes, Hide Merch, Hide Event Tickets, Hide Explore, Hide More from YouTube.
+- **Enabled (Distractions):** Hide Home Feed, Hide Category Chips, Hide Ask YouTube & AI, Hide Recommended, Hide End Screen Cards, Hide Shorts, Hide Mixes, Hide Merch, Hide Event Tickets, Hide Create Button, Hide Voice Search, Hide Explore, Hide More from YouTube.
 - **Enabled (Performance):** Block Telemetry & Beacons, Hide Skeletons & Ghosts, Disable Ambient Mode (GPU), Disable Hover Video Previews.
 - **Disabled:** Redirect To Subscriptions, Search: Videos Only (keeps channels & playlists), Video Sidebar, Live Chat, Playlist, Fundraiser, Comments, Profile Photos, Video Info, Buttons Bar, Channel, Description, Top Header, Notifications, Subscriptions.
 

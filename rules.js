@@ -48,6 +48,33 @@
       css: '',
     },
     {
+      key: 'hideCategoryChips',
+      label: 'Hide Category Chips',
+      defaultValue: true,
+      hint: 'Hides topic chip bars (+ Custom feed, All, Podcasts, Related chips).',
+      css: [
+        'ytd-feed-filter-chip-bar-renderer',
+        'yt-related-chip-cloud-renderer',
+        'ytd-browse[page-subtype="home"] #header.ytd-rich-grid-renderer:has(ytd-feed-filter-chip-bar-renderer)',
+      ].join(', ') + ' { display: none !important; }',
+    },
+    {
+      key: 'hideAskAI',
+      label: 'Hide Ask YouTube & AI',
+      defaultValue: true,
+      hint: 'Hides Ask YouTube buttons, description Ask cards, YouChat panel, and blocks YouChat API calls.',
+      css: [
+        'yt-searchbox div:has(> button-view-model > button[aria-label="Ask YouTube"])',
+        'yt-searchbox button-view-model:has(button[aria-label="Ask YouTube"])',
+        'yt-button-view-model:has(button[aria-label="Ask"])',
+        'button-view-model.you-chat-entrypoint-button',
+        'yt-video-description-youchat-section-view-model',
+        'ytd-engagement-panel-section-list-renderer[target-id="PAyouchat"]',
+        'ytd-expandable-metadata-renderer:has(yt-video-description-youchat-section-view-model)',
+        'ytd-video-summary-renderer',
+      ].join(', ') + ' { display: none !important; }',
+    },
+    {
       key: 'hideVideoSidebar',
       label: 'Hide Video Sidebar',
       defaultValue: false,
@@ -212,6 +239,27 @@
       css: 'ytd-notification-topbar-button-renderer { display: none !important; }',
     },
     {
+      key: 'hideCreateButton',
+      label: 'Hide Create Button',
+      parent: 'hideTopHeader',
+      parentMode: 'subsumedBy',
+      defaultValue: true,
+      hint: 'Hides the + Create button in the top bar without hiding Sign in.',
+      css: [
+        '#masthead #end #buttons > ytd-button-renderer:not(:has(a[href*="accounts.google.com"], a[href*="ServiceLogin"]))',
+        '#masthead #end #buttons ytd-button-renderer:has(button[aria-label="Create"])',
+      ].join(', ') + ' { display: none !important; }',
+    },
+    {
+      key: 'hideVoiceSearch',
+      label: 'Hide Voice Search',
+      parent: 'hideTopHeader',
+      parentMode: 'subsumedBy',
+      defaultValue: true,
+      hint: 'Hides the microphone voice search button next to the search bar.',
+      css: '#masthead #voice-search-button { display: none !important; }',
+    },
+    {
       key: 'hideExplore',
       label: 'Hide Explore',
       defaultValue: true,
@@ -282,6 +330,7 @@
     MASTER_KEY,
     'hideHomeFeed',
     'redirectToSubscriptions',
+    'hideAskAI',
     'blockTelemetry',
     'disableHoverPreviews',
     'hideLiveChat',
@@ -525,6 +574,18 @@
         action: { type: 'block' },
         condition: {
           urlFilter: '||www.youtube.com/youtubei/v1/notification/',
+          resourceTypes: ['xmlhttprequest', 'other'],
+        },
+      });
+    }
+
+    if (isEffective(settings, 'hideAskAI')) {
+      rules.push({
+        id: 25,
+        priority: 1,
+        action: { type: 'block' },
+        condition: {
+          urlFilter: '||www.youtube.com/youtubei/v1/youchat/',
           resourceTypes: ['xmlhttprequest', 'other'],
         },
       });
