@@ -19,6 +19,7 @@
   'use strict';
 
   const STYLE_ID = 'untube-styles';
+  const PAGE_FLAGS_KEY = 'untube_page_flags';
   const QUALITY_KEY = 'yt-player-quality';
   const QUALITY_TTL_MS = 30 * 86400 * 1000;
   const PRUNE_DEBOUNCE_MS = 80;
@@ -65,6 +66,23 @@
     function syncStyles(settings, pathname) {
       const el = ensureStyleElement();
       el.textContent = rules.buildCss(settings, pathname);
+    }
+
+    function syncPageFlags(settings) {
+      try {
+        win.localStorage.setItem(
+          PAGE_FLAGS_KEY,
+          JSON.stringify({
+            enabled: Boolean(settings[rules.MASTER_KEY]),
+            disableHoverPreviews: rules.isEffective(settings, 'disableHoverPreviews'),
+            releaseIdleIdb: rules.isEffective(settings, 'releaseIdleIdb'),
+            blockAv1: rules.isEffective(settings, 'blockAv1'),
+          })
+        );
+        win.dispatchEvent(new CustomEvent('untube-flags-updated'));
+      } catch (err) {
+        console.warn(`${LOG_PREFIX} Could not sync page hook flags:`, err);
+      }
     }
 
     function syncAmbientPref(settings) {
@@ -250,6 +268,7 @@
 
       const settings = rules.normalizeSettings(raw);
       latestSettings = settings;
+      syncPageFlags(settings);
       syncAmbientPref(settings);
       syncQualityCap(settings);
       syncStyles(settings, pathname);

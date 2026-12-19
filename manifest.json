@@ -33,6 +33,12 @@
       "matches": ["*://www.youtube.com/*"],
       "js": ["rules.js", "untube.js"],
       "run_at": "document_start"
+    },
+    {
+      "matches": ["*://www.youtube.com/*"],
+      "js": ["page_hooks.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
     }
   ],
   "browser_specific_settings": {

@@ -5,7 +5,8 @@ A minimal, zero-dependency browser extension (MV3) that declutters YouTube and c
 ## Architecture
 
 - `rules.js` — single source of truth for all options, defaults, validation, effective-state rules, redirect paths, DOM prune selectors, CSS rules, and dynamic `declarativeNetRequest` (DNR) rules (pure, no DOM or storage access).
-- `untube.js` — `document_start` content script that mounts `<style id="untube-styles">`, sets native Ambient Mode OFF via `PREF.f7`, optionally caps startup quality at 720p, runs a debounced `MutationObserver` to prune hidden heavy DOM & inactive SPA pages, and handles fast SPA redirects.
+- `untube.js` — `document_start` content script that mounts `<style id="untube-styles">`, sets native Ambient Mode OFF via `PREF.f7`, optionally caps startup quality at 720p, runs a debounced `MutationObserver` to prune hidden heavy DOM & inactive SPA pages, syncs flags to `page_hooks.js`, and handles fast SPA redirects.
+- `page_hooks.js` — lightweight `MAIN`-world script (zero `fetch`/`XHR`/JSON patches) that blocks hover preview events on feed/search cards, closes idle IndexedDB handles after 15s in background tabs, and provides the opt-in AV1→VP9 codec gate.
 - `sync_rulesets.js` — background worker that seeds missing defaults on install and atomically syncs dynamic DNR rules whenever a network-affecting setting changes.
 - `popup.html` / `popup.js` — popup UI rendered directly from `rules.js` with a master On/Off switch, **Distractions / Performance / Turbo** sections, parent/child disable states, error banner, and Reset defaults button.
 
@@ -18,13 +19,17 @@ Designed so everything works cleanly on day 1 for public users (no broken Chrome
   - **Block Telemetry & Beacons:** uBO-safe DNR set (`log_event`, `/api/stats/atr`, `ptracking`, `pcs/activeview`, `attribution_link`, plus strips `pp`/`si`/`is` tracking query params). Never blocks `/api/stats/watchtime`, `/api/stats/playback`, `/api/stats/qoe`, or `generate_204`.
   - **Hide Skeletons & Ghosts:** hides loading skeleton placeholders and ghost grids.
   - **Disable Ambient Mode (GPU):** hides `#cinematics` and sets native `PREF.f7` bit `0x40` so canvases are never created.
-  - **Disable Hover Video Previews:** disables hover preview containers/overlays and blocks `i.ytimg.com/an_webp/`.
+  - **Disable Hover Video Previews:** disables hover preview containers/overlays, stops card hover events in `page_hooks.js` so YouTube doesn't spin up hover `videoplayback` streams, and blocks `i.ytimg.com/an_webp/`.
   - **Prune Hidden DOM & SPA Leak:** removes hidden heavy elements (`#related` cards, comment threads, skeletons, `#cinematics canvas`, `ytd-video-preview`) and cleans inactive hidden SPA pages in `ytd-page-manager` (never touches an active playing video or miniplayer).
+  - **Free Background Tab Memory:** closes idle IndexedDB connections 15s after a tab goes hidden so Chrome/Brave can freeze background tabs.
 - **Turbo (OFF by default — opt-in power toggles):**
   - **Block Google Fonts:** uses system fonts (`-330 to -430 KB`, `-8 MB` heap). Keeps `fonts.gstatic.com/s/i/*` UI icons untouched.
   - **Block Cast & Extra Player JS:** blocks Cast, remote, offline, annotations, endscreen, miniplayer, and Lottie scripts (`-230 to -300 KB`). Disables Chromecast & miniplayer.
   - **Lightweight Thumbnails (320p):** rewrites high-res thumbnails to `mqdefault.jpg` (`-90 to -180 KB` per page).
   - **Cap Video Quality at 720p:** sets startup `localStorage['yt-player-quality']` to 720p without overriding manual lower choices.
+  - **Block AV1 Codec (Use VP9):** forces VP9 on older GPUs lacking AV1 hardware decode while keeping 4K.
+  - **Disable UI Animations:** sets non-player UI transitions and animations to `0s` without touching `will-change`.
+  - **Block Channel Avatars:** blocks `yt3.ggpht.com` avatar images (`-30 to -91 KB`, `-10 to -20` requests per page).
   - **Search: Videos Only:** adds `&sp=EgIQAQ==` to `/results?search_query=...` when no custom `sp=` filter is set (hides channels & playlists in search).
 
 Existing boolean settings from earlier versions are preserved verbatim on upgrade.

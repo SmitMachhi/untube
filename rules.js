@@ -325,6 +325,13 @@
       css: '',
     },
     {
+      key: 'releaseIdleIdb',
+      label: 'Free Background Tab Memory',
+      defaultValue: true,
+      hint: 'Closes idle IndexedDB locks after 15s in background tabs so Chrome/Brave can freeze them.',
+      css: '',
+    },
+    {
       key: 'blockFonts',
       section: 'Turbo',
       label: 'Block Google Fonts',
@@ -354,6 +361,27 @@
       css: '',
     },
     {
+      key: 'blockAv1',
+      label: 'Block AV1 Codec (Use VP9)',
+      defaultValue: false,
+      hint: 'Forces VP9 instead of AV1 for lower CPU/battery on laptops without AV1 hardware decode. Keeps 4K.',
+      css: '',
+    },
+    {
+      key: 'disableAnimations',
+      label: 'Disable UI Animations',
+      defaultValue: false,
+      hint: 'Sets non-player UI transitions & animations to 0s without touching will-change.',
+      css: 'ytd-app *:not(#movie_player):not(#movie_player *), tp-yt-paper-dialog, tp-yt-iron-dropdown { animation-duration: 0s !important; transition-duration: 0s !important; }',
+    },
+    {
+      key: 'hideAvatars',
+      label: 'Block Channel Avatars',
+      defaultValue: false,
+      hint: 'Blocks yt3.ggpht.com avatar images (-30 to -91 KB, -10 to -20 requests per page).',
+      css: '#avatar-link, #avatar, #author-thumbnail, yt-avatar-shape { display: none !important; }',
+    },
+    {
       key: 'searchVideosOnly',
       label: 'Search: Videos Only',
       defaultValue: false,
@@ -375,6 +403,7 @@
     'blockFonts',
     'blockPlayerExtras',
     'lowResThumbnails',
+    'hideAvatars',
     'searchVideosOnly',
   ]);
 
@@ -778,6 +807,29 @@
           resourceTypes: ['image'],
         },
       });
+    }
+
+    if (isEffective(settings, 'hideAvatars')) {
+      rules.push(
+        {
+          id: 43,
+          priority: 1,
+          action: { type: 'block' },
+          condition: {
+            urlFilter: '||yt3.ggpht.com/',
+            resourceTypes: ['image'],
+          },
+        },
+        {
+          id: 44,
+          priority: 1,
+          action: { type: 'block' },
+          condition: {
+            urlFilter: '||yt3.googleusercontent.com/',
+            resourceTypes: ['image'],
+          },
+        }
+      );
     }
 
     return rules;
