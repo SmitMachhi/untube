@@ -21,6 +21,7 @@
   'use strict';
 
   const BAR_ID = 'untube-playlist-bar';
+  const STYLE_ID = 'untube-playlist-style';
   const CONFIRM_TIMEOUT_MS = 5000;
   const MENU_WAIT_MS = 1500;
   const MODAL_WAIT_MS = 1800;
@@ -154,91 +155,236 @@
     }
   }
 
-  function isYouTubeDark(doc) {
-    return doc.documentElement.hasAttribute('dark');
+  const BAR_CSS = `
+    #${BAR_ID} {
+      --ut-bg: #f4f4f5;
+      --ut-border: rgba(23, 23, 23, 0.08);
+      --ut-sheen: 0 1px 2px rgba(0, 0, 0, 0.04);
+      --ut-ink: #171717;
+      --ut-ink-2: #525252;
+      --ut-accent: #dc2626;
+      --ut-accent-fill: #dc2626;
+      --ut-accent-ink: #ffffff;
+      --ut-sec-bg: #ffffff;
+      --ut-sec-hover: #fafafa;
+      --ut-sec-border: rgba(23, 23, 23, 0.14);
+      --ut-error: #991b1b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 12px;
+      margin: 0 0 12px;
+      border-radius: 12px;
+      background: var(--ut-bg);
+      border: 1px solid var(--ut-border);
+      box-shadow: var(--ut-sheen);
+      color: var(--ut-ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      font-size: 12px;
+      line-height: 1.3;
+      letter-spacing: 0;
+      box-sizing: border-box;
+    }
+    html[dark] #${BAR_ID} {
+      --ut-bg: #19191b;
+      --ut-border: rgba(237, 237, 237, 0.08);
+      --ut-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      --ut-ink: #ededed;
+      --ut-ink-2: #a1a1a6;
+      --ut-accent: #e5484d;
+      --ut-accent-fill: #d9383a;
+      --ut-accent-ink: #ffffff;
+      --ut-sec-bg: #232325;
+      --ut-sec-hover: #2c2c30;
+      --ut-sec-border: rgba(237, 237, 237, 0.14);
+      --ut-error: #fca5a5;
+    }
+    #${BAR_ID} .ut-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    #${BAR_ID} .ut-mark {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      display: block;
+    }
+    #${BAR_ID} .ut-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ut-ink);
+      flex-shrink: 0;
+    }
+    #${BAR_ID} .ut-status {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ut-ink-2);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #${BAR_ID} .ut-status:empty {
+      display: none;
+    }
+    #${BAR_ID} .ut-status[data-tone="error"] {
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--ut-error);
+    }
+    #${BAR_ID} .ut-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    #${BAR_ID} .ut-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 32px;
+      padding: 0 16px;
+      border-radius: 8px;
+      border: 1px solid var(--ut-sec-border);
+      background: var(--ut-sec-bg);
+      color: var(--ut-ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1;
+      letter-spacing: 0;
+      white-space: nowrap;
+      cursor: pointer;
+      transition-property: background-color, opacity, transform;
+      transition-duration: 140ms;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #${BAR_ID} .ut-btn[hidden] {
+      display: none;
+    }
+    #${BAR_ID} .ut-btn.is-primary {
+      border-color: transparent;
+      background: var(--ut-accent-fill);
+      color: var(--ut-accent-ink);
+    }
+    #${BAR_ID} .ut-btn:focus-visible {
+      outline: 2px solid var(--ut-accent);
+      outline-offset: 2px;
+    }
+    @media (hover: hover) {
+      #${BAR_ID} .ut-btn:hover:not(:disabled) {
+        background: var(--ut-sec-hover);
+      }
+      #${BAR_ID} .ut-btn.is-primary:hover:not(:disabled) {
+        background: var(--ut-accent-fill);
+        opacity: 0.92;
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      #${BAR_ID} .ut-btn:active:not(:disabled) {
+        transform: scale(0.98);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #${BAR_ID} .ut-btn {
+        transition-duration: 0ms;
+      }
+    }
+  `;
+
+  function ensureBarStyle(doc) {
+    let style = doc.getElementById(STYLE_ID);
+    if (style) return style;
+    style = doc.createElement('style');
+    style.id = STYLE_ID;
+    style.textContent = BAR_CSS;
+    const mount = doc.head || doc.documentElement;
+    if (mount) mount.appendChild(style);
+    return style;
   }
 
-  function makeButton(doc, label, primary, dark) {
+  function createLogoSvg(doc) {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = doc.createElementNS(svgNS, 'svg');
+    svg.setAttribute('class', 'ut-mark');
+    svg.setAttribute('viewBox', '0 0 128 128');
+    svg.setAttribute('aria-hidden', 'true');
+    const bg = doc.createElementNS(svgNS, 'rect');
+    bg.setAttribute('x', '4');
+    bg.setAttribute('y', '4');
+    bg.setAttribute('width', '120');
+    bg.setAttribute('height', '120');
+    bg.setAttribute('rx', '30');
+    bg.setAttribute('fill', '#18181b');
+    const rim = doc.createElementNS(svgNS, 'rect');
+    rim.setAttribute('x', '5');
+    rim.setAttribute('y', '5');
+    rim.setAttribute('width', '118');
+    rim.setAttribute('height', '118');
+    rim.setAttribute('rx', '29');
+    rim.setAttribute('fill', 'none');
+    rim.setAttribute('stroke', 'rgba(255,255,255,0.10)');
+    rim.setAttribute('stroke-width', '2');
+    const u = doc.createElementNS(svgNS, 'path');
+    u.setAttribute('d', 'M30 33 C30 31.3 31.3 30 33 30 H44 C45.7 30 47 31.3 47 33 V66 C47 75.9 54.6 84 64 84 C73.4 84 81 75.9 81 66 V33 C81 31.3 82.3 30 84 30 H95 C96.7 30 98 31.3 98 33 V66 C98 85.3 82.8 100 64 100 C45.2 100 30 85.3 30 66 Z');
+    u.setAttribute('fill', '#ededed');
+    const bar = doc.createElementNS(svgNS, 'rect');
+    bar.setAttribute('x', '54');
+    bar.setAttribute('y', '30');
+    bar.setAttribute('width', '20');
+    bar.setAttribute('height', '14');
+    bar.setAttribute('rx', '3.5');
+    bar.setAttribute('fill', '#e5484d');
+    svg.appendChild(bg);
+    svg.appendChild(rim);
+    svg.appendChild(u);
+    svg.appendChild(bar);
+    return svg;
+  }
+
+  function makeButton(doc, label, primary) {
     const btn = doc.createElement('button');
     btn.type = 'button';
+    btn.className = primary ? 'ut-btn is-primary' : 'ut-btn';
     btn.textContent = label;
-    btn.style.appearance = 'none';
-    btn.style.height = '32px';
-    btn.style.padding = '0 14px';
-    btn.style.borderRadius = '8px';
-    btn.style.fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
-    btn.style.fontSize = '12px';
-    btn.style.fontWeight = '500';
-    btn.style.lineHeight = '1';
-    btn.style.cursor = 'pointer';
-    btn.style.whiteSpace = 'nowrap';
-    btn.style.border = primary
-      ? 'none'
-      : dark ? '1px solid rgba(255, 255, 255, 0.14)' : '1px solid rgba(23, 23, 23, 0.14)';
-    btn.style.background = primary
-      ? '#d9383a'
-      : dark ? 'rgba(255, 255, 255, 0.08)' : '#ffffff';
-    btn.style.color = primary ? '#ffffff' : (dark ? '#ededed' : '#171717');
     return btn;
   }
 
   function createBarDom(doc) {
-    const dark = isYouTubeDark(doc);
+    ensureBarStyle(doc);
     const bar = doc.createElement('div');
     bar.id = BAR_ID;
-    bar.style.display = 'flex';
-    bar.style.alignItems = 'center';
-    bar.style.justifyContent = 'space-between';
-    bar.style.gap = '12px';
-    bar.style.padding = '10px 14px';
-    bar.style.margin = '0 0 12px';
-    bar.style.borderRadius = '12px';
-    bar.style.background = dark ? '#19191b' : '#f4f4f5';
-    bar.style.border = dark ? '1px solid rgba(237, 237, 237, 0.1)' : '1px solid rgba(23, 23, 23, 0.08)';
-    bar.style.color = dark ? '#ededed' : '#171717';
-    bar.style.fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
-    bar.style.fontSize = '12px';
-    bar.style.boxSizing = 'border-box';
 
     const left = doc.createElement('div');
-    left.style.display = 'flex';
-    left.style.alignItems = 'center';
-    left.style.gap = '8px';
-    left.style.minWidth = '0';
+    left.className = 'ut-left';
 
-    const dot = doc.createElement('span');
-    dot.setAttribute('aria-hidden', 'true');
-    dot.style.width = '6px';
-    dot.style.height = '6px';
-    dot.style.borderRadius = '3px';
-    dot.style.background = dark ? '#e5484d' : '#dc2626';
-    dot.style.flexShrink = '0';
+    const name = doc.createElement('span');
+    name.className = 'ut-name';
+    name.textContent = 'Untube';
 
     const status = doc.createElement('span');
+    status.className = 'ut-status';
     status.dataset.role = 'status';
-    status.style.color = dark ? '#a1a1a6' : '#525252';
-    status.style.fontVariantNumeric = 'tabular-nums';
-    status.style.overflow = 'hidden';
-    status.style.textOverflow = 'ellipsis';
-    status.style.whiteSpace = 'nowrap';
 
-    left.appendChild(dot);
+    left.appendChild(createLogoSvg(doc));
+    left.appendChild(name);
     left.appendChild(status);
 
     const actions = doc.createElement('div');
-    actions.style.display = 'flex';
-    actions.style.alignItems = 'center';
-    actions.style.gap = '8px';
-    actions.style.flexShrink = '0';
+    actions.className = 'ut-actions';
 
-    const primaryBtn = makeButton(doc, '', false, dark);
+    const primaryBtn = makeButton(doc, '', false);
     primaryBtn.dataset.role = 'primary';
 
-    const cancelBtn = makeButton(doc, 'Cancel', false, dark);
+    const cancelBtn = makeButton(doc, 'Cancel', false);
     cancelBtn.dataset.role = 'cancel';
     cancelBtn.hidden = true;
 
-    const stopBtn = makeButton(doc, 'Stop', true, dark);
+    const stopBtn = makeButton(doc, 'Stop', true);
     stopBtn.dataset.role = 'stop';
     stopBtn.hidden = true;
 
@@ -249,7 +395,7 @@
     bar.appendChild(left);
     bar.appendChild(actions);
 
-    return { bar, status, primaryBtn, cancelBtn, stopBtn, dark };
+    return { bar, status, primaryBtn, cancelBtn, stopBtn };
   }
 
   function createController({ doc, win }) {
@@ -267,8 +413,14 @@
       }
     }
 
-    function setStatus(text) {
-      if (barUi) barUi.status.textContent = text;
+    function setStatus(text, tone) {
+      if (!barUi) return;
+      barUi.status.textContent = text;
+      if (tone) {
+        barUi.status.dataset.tone = tone;
+      } else {
+        delete barUi.status.dataset.tone;
+      }
     }
 
     function renderIdle() {
@@ -282,16 +434,10 @@
 
       if (activeMode === 'clear') {
         barUi.primaryBtn.textContent = 'Clear Watch Later';
-        barUi.primaryBtn.style.background = barUi.dark ? 'rgba(255, 255, 255, 0.08)' : '#ffffff';
-        barUi.primaryBtn.style.border = barUi.dark ? '1px solid rgba(255, 255, 255, 0.14)' : '1px solid rgba(23, 23, 23, 0.14)';
-        barUi.primaryBtn.style.color = barUi.dark ? '#ededed' : '#171717';
-        if (!barUi.status.textContent) setStatus('Watch Later');
+        barUi.primaryBtn.className = 'ut-btn';
       } else if (activeMode === 'save') {
         barUi.primaryBtn.textContent = 'Save all to Watch Later';
-        barUi.primaryBtn.style.background = barUi.dark ? '#d9383a' : '#dc2626';
-        barUi.primaryBtn.style.border = 'none';
-        barUi.primaryBtn.style.color = '#ffffff';
-        if (!barUi.status.textContent) setStatus('Playlist');
+        barUi.primaryBtn.className = 'ut-btn is-primary';
       }
     }
 
@@ -299,10 +445,8 @@
       if (!barUi) return;
       clearConfirmTimer();
       confirmArmed = true;
-      barUi.primaryBtn.textContent = 'Confirm clear?';
-      barUi.primaryBtn.style.background = barUi.dark ? '#d9383a' : '#dc2626';
-      barUi.primaryBtn.style.border = 'none';
-      barUi.primaryBtn.style.color = '#ffffff';
+      barUi.primaryBtn.textContent = 'Confirm clear';
+      barUi.primaryBtn.className = 'ut-btn is-primary';
       barUi.cancelBtn.hidden = false;
       confirmTimer = win.setTimeout(() => {
         confirmTimer = null;
@@ -328,7 +472,7 @@
 
     async function saveAllToWatchLater() {
       if (isSignedOut(doc)) {
-        setStatus('Sign in to YouTube first');
+        setStatus('Sign in to YouTube first', 'error');
         return;
       }
       running = true;
@@ -340,11 +484,11 @@
       if (totalSeen === 0) {
         running = false;
         renderIdle();
-        setStatus('No videos found');
+        setStatus('No videos found', 'error');
         return;
       }
 
-      renderRunning(`Saving 0 / ${totalSeen}...`);
+      renderRunning(`Saving 0 / ${totalSeen}`);
 
       try {
         while (!cancelRequested) {
@@ -367,7 +511,7 @@
           nextRow.scrollIntoView({ block: 'center' });
           const menuBtn = nextRow.querySelector(MENU_BTN_SELECTOR);
           if (!menuBtn) {
-            setStatus('Could not find row menu');
+            setStatus('Could not find row menu', 'error');
             return;
           }
 
@@ -383,7 +527,7 @@
           }
 
           if (!items) {
-            setStatus('Could not open row menu');
+            setStatus('Could not open row menu', 'error');
             return;
           }
 
@@ -391,7 +535,7 @@
           if (directItem) {
             directItem.click();
             saved++;
-            setStatus(`Saving ${saved} / ${totalSeen}...`);
+            setStatus(`Saving ${saved} / ${totalSeen}`);
             await delay(win, STEP_DELAY_MS);
             continue;
           }
@@ -399,7 +543,7 @@
           const saveItem = findMenuItem(items, /save to playlist/i);
           if (!saveItem) {
             dismissOverlays(doc, win);
-            setStatus('Could not find Watch Later menu item');
+            setStatus('Could not find Watch Later menu item', 'error');
             return;
           }
 
@@ -422,13 +566,13 @@
 
           if (!modalState) {
             dismissOverlays(doc, win);
-            setStatus('Could not find Watch Later option');
+            setStatus('Could not find Watch Later option', 'error');
             return;
           }
 
           if (modalState.kind === 'signin') {
             dismissOverlays(doc, win);
-            setStatus('Sign in to YouTube first');
+            setStatus('Sign in to YouTube first', 'error');
             return;
           }
 
@@ -437,7 +581,7 @@
           }
           dismissOverlays(doc, win);
           saved++;
-          setStatus(`Saving ${saved} / ${totalSeen}...`);
+          setStatus(`Saving ${saved} / ${totalSeen}`);
           await delay(win, STEP_DELAY_MS);
         }
 
@@ -451,7 +595,7 @@
 
     async function clearWatchLater() {
       if (isSignedOut(doc)) {
-        setStatus('Sign in to YouTube first');
+        setStatus('Sign in to YouTube first', 'error');
         return;
       }
       running = true;
@@ -461,11 +605,11 @@
       if (getRows(doc).length === 0) {
         running = false;
         renderIdle();
-        setStatus('No videos found');
+        setStatus('No videos found', 'error');
         return;
       }
 
-      renderRunning('Removing 0...');
+      renderRunning('Removing 0');
 
       try {
         while (!cancelRequested) {
@@ -481,7 +625,7 @@
           const prevCount = rows.length;
           const menuBtn = row.querySelector(MENU_BTN_SELECTOR);
           if (!menuBtn) {
-            setStatus('Could not find row menu');
+            setStatus('Could not find row menu', 'error');
             return;
           }
 
@@ -498,14 +642,14 @@
 
           if (!removeItem) {
             dismissOverlays(doc, win);
-            setStatus('Could not find Remove from Watch Later');
+            setStatus('Could not find Remove from Watch Later', 'error');
             return;
           }
 
           removeItem.click();
           await waitFor(win, () => !row.isConnected || getRows(doc).length < prevCount, REMOVE_WAIT_MS);
           removed++;
-          setStatus(`Removing ${removed}...`);
+          setStatus(`Removing ${removed}`);
           await delay(win, STEP_DELAY_MS);
         }
 
@@ -537,6 +681,8 @@
       activeMode = null;
       const existing = doc.getElementById(BAR_ID);
       if (existing) existing.remove();
+      const style = doc.getElementById(STYLE_ID);
+      if (style) style.remove();
       barUi = null;
     }
 
@@ -558,7 +704,7 @@
       });
       barUi.stopBtn.addEventListener('click', () => {
         cancelRequested = true;
-        setStatus('Stopping...');
+        setStatus('Stopping');
       });
 
       primary.insertBefore(barUi.bar, primary.firstChild);

@@ -468,7 +468,7 @@
 
       const key = target.id;
       if (!rules.isKnownKey(key)) {
-        showError(`Ignored unknown setting: ${key}`);
+        showError(`Unknown setting: ${key}`);
         return;
       }
 

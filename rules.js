@@ -169,7 +169,7 @@
       label: 'Screenshot button',
       pages: ['watch'],
       defaultValue: true,
-      hint: 'Camera icon in player (Shift+S)',
+      hint: 'Player camera icon (Shift+S)',
       css: '',
     },
     {
@@ -177,7 +177,7 @@
       label: 'Watch Later tools',
       pages: ['playlist'],
       defaultValue: true,
-      hint: 'Bulk clear or save to Watch Later',
+      hint: 'Clear Watch Later or save a playlist',
       css: '',
     },
     {
