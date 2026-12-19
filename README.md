@@ -1,11 +1,11 @@
-# Unhook NG
+# Untube
 
 A minimal, zero-dependency browser extension (MV3) that hides YouTube distractions and cuts wasted network traffic, skeletons, and GPU/preview overhead — without monkey-patching YouTube's JavaScript or JSON.
 
 ## Architecture
 
 - `rules.js` — single source of truth for all options, defaults, validation, effective-state rules, redirect paths, CSS generation, and dynamic `declarativeNetRequest` (DNR) rules (pure, no DOM or storage access).
-- `unhook.js` — `document_start` content script that mounts a single `<style id="unhook-ng-styles">` tag and handles client-side redirects (plus optional Videos-only search filtering).
+- `untube.js` — `document_start` content script that mounts a single `<style id="untube-styles">` tag and handles client-side redirects (plus optional Videos-only search filtering).
 - `sync_rulesets.js` — background worker that seeds missing defaults on install and atomically syncs dynamic DNR rules whenever a network-affecting setting changes.
 - `popup.html` / `popup.js` — popup UI rendered directly from `rules.js` with a master On/Off switch, Distractions / Performance sections, parent/child disable states, error banner, and Reset defaults button.
 
@@ -39,7 +39,7 @@ Existing boolean settings from v1.6/v2.0 are preserved verbatim on upgrade.
 
 ## Packaging
 
-Run `sh release.sh` to build `unhook.zip` from an explicit file allow-list (requires `zip`).
+Run `sh release.sh` to build `untube.zip` from an explicit file allow-list (requires `zip`).
 
 ## Known limits
 
@@ -48,3 +48,7 @@ Run `sh release.sh` to build `unhook.zip` from an explicit file allow-list (requ
 - Selectors rely on YouTube's public DOM structure and long-lived URL routes, which YouTube can change without notice.
 - Settings are stored locally in `storage.local` (no account, no server, no cross-device sync).
 - The `Hide Shorts` rule still includes two English text-based fallbacks (`title="Shorts"` and `tab-title="Shorts"`) alongside language-independent `/shorts/` `href` selectors.
+
+---
+
+Started as a fork of [Unhook NG](https://github.com/TheArchons/unhookng) (GPL-3.0).

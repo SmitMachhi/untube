@@ -1,23 +1,23 @@
 /*
- * Unhook NG — sync_rulesets.js
+ * Untube — sync_rulesets.js
  *
  * MV3 background service worker (Chrome/Brave) / background script (Firefox).
  * Seeds missing default settings on install without overwriting existing user
  * choices, and keeps dynamic declarativeNetRequest rules aligned with
- * `UnhookNG.buildNetworkRules(settings)`.
+ * `Untube.buildNetworkRules(settings)`.
  *
  * Honest limits:
- * - Client-side SPA clicks/navigation on YouTube are handled by `unhook.js`.
+ * - Client-side SPA clicks/navigation on YouTube are handled by `untube.js`.
  * - Dynamic rule updates are serialized so concurrent changes never collide.
  */
-if (typeof globalThis.UnhookNG === 'undefined' && typeof importScripts === 'function') {
+if (typeof globalThis.Untube === 'undefined' && typeof importScripts === 'function') {
   importScripts('rules.js');
 }
 
 (() => {
   'use strict';
 
-  const LOG_PREFIX = '[Unhook NG]';
+  const LOG_PREFIX = '[Untube]';
 
   async function seedMissingDefaults(browserAPI, rules) {
     try {
@@ -58,7 +58,7 @@ if (typeof globalThis.UnhookNG === 'undefined' && typeof importScripts === 'func
     }
   }
 
-  const rules = globalThis.UnhookNG;
+  const rules = globalThis.Untube;
   if (!rules) {
     console.error(`${LOG_PREFIX} rules.js must load before sync_rulesets.js.`);
     return;

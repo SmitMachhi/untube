@@ -1,12 +1,12 @@
 /*
- * Unhook NG — rules.js
+ * Untube — rules.js
  *
  * Single source of truth for all extension options, defaults, validation,
  * effective-state logic, redirect paths, CSS rule generation, and dynamic
  * declarativeNetRequest (DNR) network rules.
  *
  * Pure data + pure functions only. No DOM access, no storage access,
- * no load-time side effects. Exposed as a frozen `globalThis.UnhookNG` object.
+ * no load-time side effects. Exposed as a frozen `globalThis.Untube` object.
  *
  * Honest limits:
  * - Targets desktop https://www.youtube.com only (not m.youtube.com or embeds).
@@ -561,7 +561,7 @@
     return rules.join('\n');
   }
 
-  globalThis.UnhookNG = Object.freeze({
+  globalThis.Untube = Object.freeze({
     MASTER_KEY,
     SUBSCRIPTIONS_URL,
     SEARCH_VIDEOS_SP,

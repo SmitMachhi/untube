@@ -1,14 +1,14 @@
 /*
- * Unhook NG — popup.js
+ * Untube — popup.js
  *
- * Data-driven popup UI generated directly from `UnhookNG.OPTIONS`.
- * Validates every write against `UnhookNG.isKnownKey`, keeps parent/child
+ * Data-driven popup UI generated directly from `Untube.OPTIONS`.
+ * Validates every write against `Untube.isKnownKey`, keeps parent/child
  * controls consistent, and surfaces storage errors in `#status`.
  */
 (() => {
   'use strict';
 
-  const LOG_PREFIX = '[Unhook NG]';
+  const LOG_PREFIX = '[Untube]';
 
   function createPopupController({ browserAPI, doc, rules }) {
     const masterCheckbox = doc.getElementById(rules.MASTER_KEY);
@@ -32,7 +32,7 @@
 
     function buildDisabledReason(settings, opt) {
       if (!settings[rules.MASTER_KEY]) {
-        return 'Paused because Unhook NG is turned off.';
+        return 'Paused because Untube is turned off.';
       }
       if (!opt.parent) {
         return '';
@@ -152,7 +152,7 @@
     return { start };
   }
 
-  const rules = globalThis.UnhookNG;
+  const rules = globalThis.Untube;
   if (!rules) {
     const status = document.getElementById('status');
     if (status) {

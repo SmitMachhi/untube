@@ -1,1 +1,1 @@
-zip -r unhook.zip manifest.json popup.html popup.js rules.js unhook.js sync_rulesets.js icons
+zip -r untube.zip manifest.json popup.html popup.js rules.js untube.js sync_rulesets.js icons
