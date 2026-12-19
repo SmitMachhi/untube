@@ -2,8 +2,9 @@
  * Untube — popup.js
  *
  * Fast, context-aware popup UI driven solely by `Untube` in `rules.js`.
- * Groups controls into clean monochrome cards, keeps nested options inside
- * a recessed sub-tray, and shows only the active YouTube page's controls.
+ * Groups controls into graphite cards with a matte red tally accent,
+ * keeps nested options in a recessed sub-tray, and shows only the active
+ * YouTube page's controls.
  */
 (() => {
   'use strict';
@@ -19,10 +20,10 @@
   function createChevronSvg(doc) {
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = doc.createElementNS(svgNS, 'svg');
-    svg.setAttribute('viewBox', '0 0 10 10');
+    svg.setAttribute('viewBox', '0 0 16 16');
     svg.setAttribute('aria-hidden', 'true');
     const path = doc.createElementNS(svgNS, 'path');
-    path.setAttribute('d', 'M3.5 2 L7 5 L3.5 8');
+    path.setAttribute('d', 'M6 4 L10 8 L6 12');
     path.setAttribute('fill', 'none');
     path.setAttribute('stroke', 'currentColor');
     path.setAttribute('stroke-width', '1.5');
@@ -34,7 +35,6 @@
 
   function createPopupController({ browserAPI, doc, rules }) {
     const masterCheckbox = doc.getElementById(rules.MASTER_KEY);
-    const activeCountEl = doc.getElementById('active-count');
     const statusBanner = doc.getElementById('status');
     const pausedView = doc.getElementById('paused-view');
     const activeView = doc.getElementById('active-view');
@@ -73,17 +73,6 @@
       statusBanner.hidden = true;
     }
 
-    function countActiveOptions(settings) {
-      if (!settings[rules.MASTER_KEY]) return 0;
-      let count = 0;
-      for (const opt of rules.OPTIONS) {
-        if (rules.isEffective(settings, opt.key)) {
-          count++;
-        }
-      }
-      return count;
-    }
-
     function isDefaultSettings(settings) {
       for (const key of rules.getOptionKeys()) {
         if (Boolean(settings[key]) !== Boolean(rules.DEFAULTS[key])) {
@@ -95,7 +84,7 @@
 
     function buildDisabledReason(settings, opt) {
       if (!settings[rules.MASTER_KEY]) {
-        return 'Paused while Untube is off.';
+        return 'Paused while Untube is off';
       }
       if (!opt.parent) {
         return '';
@@ -103,10 +92,10 @@
       const parentOpt = optionByKey.get(opt.parent);
       const parentLabel = parentOpt ? parentOpt.label : opt.parent;
       if (opt.parentMode === 'requires' && !settings[opt.parent]) {
-        return `Turn on "${parentLabel}" first.`;
+        return `Turn on ${parentLabel} first`;
       }
       if (opt.parentMode === 'subsumedBy' && settings[opt.parent]) {
-        return `Already hidden by "${parentLabel}".`;
+        return `Hidden by ${parentLabel}`;
       }
       return '';
     }
@@ -118,7 +107,9 @@
         btn.type = 'button';
         btn.className = 'preset-btn';
         btn.dataset.preset = preset.id;
-        btn.title = preset.hint || '';
+        if (preset.hint) {
+          btn.title = preset.hint;
+        }
         btn.textContent = preset.label;
         btn.addEventListener('click', () => applySettingsPatch(preset.settings));
         fragment.appendChild(btn);
@@ -205,7 +196,10 @@
       const row = doc.createElement('div');
       row.className = isSub ? 'row is-sub' : 'row';
       if (disabled) row.classList.add('is-disabled');
-      row.title = disabled ? buildDisabledReason(currentSettings, opt) : (opt.hint || '');
+      const tip = disabled ? buildDisabledReason(currentSettings, opt) : (opt.hint || '');
+      if (tip) {
+        row.title = tip;
+      }
 
       const main = doc.createElement('div');
       main.className = 'row-main';
@@ -348,9 +342,6 @@
       pausedView.hidden = enabled;
       activeView.hidden = !enabled;
 
-      const activeCount = countActiveOptions(settings);
-      activeCountEl.textContent = enabled ? `${activeCount} active` : 'Paused';
-
       resetButton.disabled = isDefaultSettings(settings);
 
       renderPresets();
@@ -367,7 +358,7 @@
         renderState(rules.normalizeSettings(raw));
       } catch (err) {
         console.error(`${LOG_PREFIX} Failed to read settings:`, err);
-        showError('Could not load saved settings.');
+        showError('Could not load settings');
       }
     }
 
@@ -380,7 +371,7 @@
         clearError();
       } catch (err) {
         console.error(`${LOG_PREFIX} Failed to save settings:`, err);
-        showError('Could not save settings.');
+        showError('Could not save settings');
         await loadSettings();
       }
     }
@@ -449,10 +440,10 @@
   if (!rules) {
     const status = document.getElementById('status');
     if (status) {
-      status.textContent = 'Extension failed to load rules.js.';
+      status.textContent = 'Failed to load rules.js';
       status.hidden = false;
     }
-    console.error(`${LOG_PREFIX} rules.js must load before popup.js.`);
+    console.error(`${LOG_PREFIX} rules.js must load before popup.js`);
     return;
   }
 

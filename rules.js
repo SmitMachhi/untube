@@ -54,7 +54,6 @@
       label: 'Topic pills',
       pages: ['home', 'search', 'core'],
       defaultValue: true,
-      hint: 'Hides topic chip bars (+ Custom feed, All, Podcasts, Related chips).',
       css: [
         'ytd-feed-filter-chip-bar-renderer',
         'yt-related-chip-cloud-renderer',
@@ -66,7 +65,6 @@
       label: 'Ask YouTube & AI',
       pages: ['home', 'watch', 'search', 'core'],
       defaultValue: true,
-      hint: 'Hides Ask YouTube buttons, description Ask cards, YouChat panel, and blocks YouChat API calls.',
       css: [
         'yt-searchbox div:has(> button-view-model > button[aria-label="Ask YouTube"])',
         'yt-searchbox button-view-model:has(button[aria-label="Ask YouTube"])',
@@ -104,7 +102,6 @@
       parent: 'hideVideoSidebar',
       parentMode: 'subsumedBy',
       defaultValue: false,
-      hint: 'Hides live chat and blocks live chat polling requests.',
       css: 'ytd-watch-flexy #chat-container, ytd-watch-flexy ytd-live-chat-frame { display: none !important; }',
     },
     {
@@ -143,7 +140,6 @@
       label: 'Shorts',
       pages: ['home', 'search', 'core'],
       defaultValue: true,
-      hint: 'Hides Shorts UI and blocks Shorts reel API requests.',
       css: [
         'ytd-guide-entry-renderer:has(a[href^="/shorts"])',
         'ytd-mini-guide-entry-renderer:has(a[href^="/shorts"])',
@@ -257,7 +253,6 @@
       parent: 'hideTopHeader',
       parentMode: 'subsumedBy',
       defaultValue: false,
-      hint: 'Hides the bell button and blocks notification API polling.',
       css: 'ytd-notification-topbar-button-renderer { display: none !important; }',
     },
     {
@@ -267,7 +262,6 @@
       parent: 'hideTopHeader',
       parentMode: 'subsumedBy',
       defaultValue: true,
-      hint: 'Hides the + Create button in the top bar without hiding Sign in.',
       css: [
         '#masthead #end #buttons > ytd-button-renderer:not(:has(a[href*="accounts.google.com"], a[href*="ServiceLogin"]))',
         '#masthead #end #buttons ytd-button-renderer:has(button[aria-label="Create"])',
@@ -280,7 +274,6 @@
       parent: 'hideTopHeader',
       parentMode: 'subsumedBy',
       defaultValue: true,
-      hint: 'Hides the microphone voice search button next to the search bar.',
       css: '#masthead #voice-search-button { display: none !important; }',
     },
     {
@@ -320,42 +313,36 @@
       section: 'Performance',
       label: 'Block tracking',
       defaultValue: true,
-      hint: 'Blocks YouTube logging/QoE beacons while preserving watch history.',
       css: '',
     },
     {
       key: 'hideSkeletons',
-      label: 'No loading ghosts',
+      label: 'Hide loading placeholders',
       defaultValue: true,
-      hint: 'Hides loading skeleton placeholders and ghost grids.',
       css: '#home-page-skeleton, #watch-page-skeleton, .watch-skeleton, ytd-ghost-grid-renderer { display: none !important; }',
     },
     {
       key: 'disableAmbientMode',
-      label: 'No glow behind video',
+      label: 'Turn off video glow',
       defaultValue: true,
-      hint: 'Stops the animated blur canvas behind the video player.',
       css: '#cinematics, #cinematics-container, ytd-watch-flexy #cinematics { display: none !important; content-visibility: hidden !important; }',
     },
     {
       key: 'disableHoverPreviews',
-      label: 'No hover video previews',
+      label: 'Stop hover previews',
       defaultValue: true,
-      hint: 'Stops hover preview players and blocks animated WebP preview downloads.',
       css: 'ytd-video-preview, #video-preview, #mouseover-overlay, #hover-overlays { display: none !important; pointer-events: none !important; }',
     },
     {
       key: 'pruneDom',
-      label: 'Clean up memory',
+      label: 'Free unused memory',
       defaultValue: true,
-      hint: 'Removes hidden heavy sections (related, comments, skeletons) and cleans inactive SPA pages to cut RAM.',
       css: '',
     },
     {
       key: 'releaseIdleIdb',
       label: 'Sleep background tabs',
       defaultValue: true,
-      hint: 'Closes idle IndexedDB locks after 15s in background tabs so Chrome/Brave can freeze them.',
       css: '',
     },
     {
@@ -363,56 +350,51 @@
       section: 'Turbo',
       label: 'Use system fonts',
       defaultValue: false,
-      hint: 'Uses system fonts (-330 to -430 KB, -8 MB RAM). Keeps all YouTube icons intact.',
       css: '',
     },
     {
       key: 'blockPlayerExtras',
       label: 'Skip Cast & miniplayer',
       defaultValue: false,
-      hint: 'Blocks Cast, remote, offline, miniplayer, endscreen & Lottie scripts (-230 to -300 KB). Disables Chromecast & miniplayer.',
       css: '',
     },
     {
       key: 'lowResThumbnails',
       label: 'Smaller thumbnails',
       defaultValue: false,
-      hint: 'Rewrites high-res thumbnails to mqdefault.jpg (-90 to -180 KB per page).',
+      hint: 'Loads 320p thumbnails',
       css: '',
     },
     {
       key: 'capQuality720p',
       label: 'Cap quality at 720p',
       defaultValue: false,
-      hint: 'Sets YouTube default player quality to 720p at startup (3-5x less video data than 4K).',
       css: '',
     },
     {
       key: 'blockAv1',
-      label: 'Simpler video codec',
+      label: 'Lighter video codec',
       defaultValue: false,
-      hint: 'Forces VP9 instead of AV1 for lower CPU/battery on laptops without AV1 hardware decode. Keeps 4K.',
+      hint: 'Uses VP9 instead of AV1 for lower CPU use',
       css: '',
     },
     {
       key: 'disableAnimations',
       label: 'Instant menus',
       defaultValue: false,
-      hint: 'Sets non-player UI transitions & animations to 0s without touching will-change.',
       css: 'ytd-app *:not(#movie_player):not(#movie_player *), tp-yt-paper-dialog, tp-yt-iron-dropdown { animation-duration: 0s !important; transition-duration: 0s !important; }',
     },
     {
       key: 'hideAvatars',
       label: 'Hide channel photos',
       defaultValue: false,
-      hint: 'Blocks yt3.ggpht.com avatar images (-30 to -91 KB, -10 to -20 requests per page).',
       css: '#avatar-link, #avatar, #author-thumbnail, yt-avatar-shape { display: none !important; }',
     },
     {
       key: 'searchVideosOnly',
       label: 'Videos only in search',
       defaultValue: false,
-      hint: 'Applies YouTube server-side video filter (&sp=EgIQAQ==); hides channels and playlists in search.',
+      hint: 'Hides channels and playlists from search',
       css: '',
     },
   ].map((opt) => Object.freeze(opt));
@@ -456,13 +438,13 @@
     Object.freeze({
       id: 'clean',
       label: 'Clean',
-      hint: 'Balanced defaults: hides distractions, keeps HD, fonts & comments.',
+      hint: 'Hides feeds, Shorts, and AI clutter',
       settings: Object.freeze({ ...DEFAULTS }),
     }),
     Object.freeze({
       id: 'focus',
       label: 'Focus',
-      hint: 'Video only: also hides sidebar, comments, title bar & bell.',
+      hint: 'Hides sidebar, comments, title bar, and bell',
       settings: Object.freeze({
         ...DEFAULTS,
         hideVideoSidebar: true,
@@ -475,7 +457,7 @@
     Object.freeze({
       id: 'fastest',
       label: 'Fastest',
-      hint: 'Turns on speed switches (keeps channels & playlists in search).',
+      hint: 'Turns on extra speed switches',
       settings: Object.freeze({
         ...DEFAULTS,
         blockFonts: true,

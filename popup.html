@@ -6,49 +6,53 @@
   <style>
     :root {
       color-scheme: dark light;
-      --canvas: #09090b;
-      --card: #111114;
-      --card-border: rgba(255, 255, 255, 0.065);
-      --card-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.045);
-      --well: #060608;
-      --well-border: rgba(255, 255, 255, 0.055);
-      --sub-tray: rgba(0, 0, 0, 0.3);
-      --hover: rgba(255, 255, 255, 0.04);
-      --hairline: rgba(255, 255, 255, 0.06);
-      --hairline-strong: rgba(255, 255, 255, 0.12);
-      --ink: #fafafa;
-      --ink-2: #a1a1aa;
-      --ink-3: #52525b;
-      --pill-on: #f4f4f6;
-      --pill-on-ink: #09090b;
-      --pill-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-      --switch-off: #232329;
-      --thumb-off: #71717a;
-      --danger-bg: rgba(239, 68, 68, 0.12);
-      --danger-border: rgba(239, 68, 68, 0.28);
+      --well: #0f0f10;
+      --canvas: #141415;
+      --card: #19191b;
+      --raised: #232325;
+      --preset-active: var(--raised);
+      --sub-tray: #131315;
+      --hover: rgba(237, 237, 237, 0.04);
+      --hairline: rgba(237, 237, 237, 0.08);
+      --hairline-strong: rgba(237, 237, 237, 0.14);
+      --ink: #ededed;
+      --ink-2: #a1a1a6;
+      --ink-3: #85858b;
+      --accent: #e5484d;
+      --accent-fill: #d9383a;
+      --accent-ink: #ffffff;
+      --switch-off: #2c2c30;
+      --thumb-off: #a1a1a6;
+      --thumb-on: #ffffff;
+      --card-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      --raised-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      --danger-bg: rgba(229, 72, 77, 0.12);
+      --danger-border: rgba(229, 72, 77, 0.3);
       --danger-ink: #fca5a5;
     }
 
     @media (prefers-color-scheme: light) {
       :root {
-        --canvas: #f3f3f5;
+        --well: #ececef;
+        --canvas: #fafafa;
         --card: #ffffff;
-        --card-border: rgba(0, 0, 0, 0.07);
-        --card-sheen: 0 1px 2px rgba(0, 0, 0, 0.03);
-        --well: #e6e6ea;
-        --well-border: rgba(0, 0, 0, 0.045);
-        --sub-tray: #f7f7f9;
-        --hover: rgba(0, 0, 0, 0.032);
-        --hairline: rgba(0, 0, 0, 0.06);
-        --hairline-strong: rgba(0, 0, 0, 0.12);
-        --ink: #09090b;
-        --ink-2: #52525b;
-        --ink-3: #a1a1aa;
-        --pill-on: #111114;
-        --pill-on-ink: #ffffff;
-        --pill-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+        --raised: #f4f4f5;
+        --preset-active: var(--card);
+        --sub-tray: #f7f7f8;
+        --hover: rgba(23, 23, 23, 0.04);
+        --hairline: rgba(23, 23, 23, 0.08);
+        --hairline-strong: rgba(23, 23, 23, 0.14);
+        --ink: #171717;
+        --ink-2: #525252;
+        --ink-3: #737373;
+        --accent: #dc2626;
+        --accent-fill: #dc2626;
+        --accent-ink: #ffffff;
         --switch-off: #d4d4d8;
         --thumb-off: #ffffff;
+        --thumb-on: #ffffff;
+        --card-sheen: 0 1px 2px rgba(0, 0, 0, 0.04);
+        --raised-sheen: 0 1px 2px rgba(0, 0, 0, 0.06);
         --danger-bg: rgba(220, 38, 38, 0.08);
         --danger-border: rgba(220, 38, 38, 0.24);
         --danger-ink: #991b1b;
@@ -64,7 +68,9 @@
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
       font-size: 13px;
+      font-weight: 400;
       line-height: 1.3;
+      letter-spacing: 0;
       background: var(--canvas);
       color: var(--ink);
       -webkit-font-smoothing: antialiased;
@@ -79,7 +85,7 @@
       align-items: center;
       justify-content: space-between;
       height: 48px;
-      padding: 0 14px;
+      padding: 0 16px;
     }
 
     .brand {
@@ -90,8 +96,8 @@
     }
 
     .brand-mark {
-      width: 22px;
-      height: 22px;
+      width: 20px;
+      height: 20px;
       flex-shrink: 0;
       display: block;
     }
@@ -100,20 +106,11 @@
       margin: 0;
       font-size: 14px;
       font-weight: 600;
-      letter-spacing: -0.02em;
+      letter-spacing: 0;
       color: var(--ink);
     }
 
-    .active-meta {
-      font-size: 11px;
-      font-weight: 500;
-      font-variant-numeric: tabular-nums;
-      color: var(--ink-3);
-      letter-spacing: -0.01em;
-      white-space: nowrap;
-    }
-
-    /* Monochrome pill switch */
+    /* Matte graphite + red tally switch */
     .switch {
       position: relative;
       display: inline-flex;
@@ -132,13 +129,13 @@
 
     .track {
       position: relative;
-      width: 30px;
-      height: 17px;
-      border-radius: 999px;
+      width: 32px;
+      height: 18px;
+      border-radius: 9px;
       background: var(--switch-off);
       transition-property: background-color;
       transition-duration: 140ms;
-      transition-timing-function: ease-out;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .track::after {
@@ -146,37 +143,39 @@
       position: absolute;
       top: 2px;
       left: 2px;
-      width: 13px;
-      height: 13px;
-      border-radius: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 7px;
       background: var(--thumb-off);
       transition-property: transform, background-color;
       transition-duration: 140ms;
-      transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .switch input:checked + .track {
-      background: var(--pill-on);
+      background: var(--accent);
     }
 
     .switch input:checked + .track::after {
-      background: var(--pill-on-ink);
-      transform: translateX(13px);
+      background: var(--thumb-on);
+      transform: translateX(14px);
     }
 
     .switch input:focus-visible + .track {
-      outline: 2px solid var(--ink);
+      outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
 
     .switch-lg .track {
-      width: 34px;
-      height: 18px;
+      width: 36px;
+      height: 20px;
+      border-radius: 10px;
     }
 
     .switch-lg .track::after {
-      width: 14px;
-      height: 14px;
+      width: 16px;
+      height: 16px;
+      border-radius: 8px;
     }
 
     .switch-lg input:checked + .track::after {
@@ -184,9 +183,9 @@
     }
 
     .status {
-      margin: 0 14px 10px;
-      padding: 8px 10px;
-      border-radius: 10px;
+      margin: 0 16px 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
       background: var(--danger-bg);
       border: 1px solid var(--danger-border);
       color: var(--danger-ink);
@@ -195,7 +194,7 @@
 
     /* Paused state card */
     .paused-wrap {
-      padding: 2px 14px 14px;
+      padding: 4px 16px 16px;
     }
 
     .paused-card {
@@ -205,70 +204,58 @@
       justify-content: center;
       text-align: center;
       padding: 28px 20px;
-      gap: 6px;
+      gap: 12px;
       background: var(--card);
-      border: 1px solid var(--card-border);
+      border: 1px solid var(--hairline);
       border-radius: 12px;
       box-shadow: var(--card-sheen);
-    }
-
-    .paused-mark {
-      width: 36px;
-      height: 36px;
-      opacity: 0.4;
-      margin-bottom: 6px;
-      display: block;
     }
 
     .paused-title {
       margin: 0;
       font-size: 14px;
-      font-weight: 600;
-      letter-spacing: -0.015em;
+      font-weight: 500;
+      letter-spacing: 0;
       color: var(--ink);
-    }
-
-    .paused-copy {
-      margin: 0 0 12px;
-      font-size: 12px;
-      color: var(--ink-2);
     }
 
     #resume {
       appearance: none;
+      height: 32px;
+      padding: 0 16px;
       border: none;
       border-radius: 8px;
-      background: var(--pill-on);
-      color: var(--pill-on-ink);
+      background: var(--accent-fill);
+      color: var(--accent-ink);
       font: inherit;
       font-size: 12px;
-      font-weight: 600;
-      padding: 7px 16px;
+      font-weight: 500;
+      letter-spacing: 0;
       cursor: pointer;
-      box-shadow: var(--pill-shadow);
+      box-shadow: var(--raised-sheen);
       transition-property: transform, opacity;
-      transition-duration: 150ms;
-      transition-timing-function: ease-out;
+      transition-duration: 140ms;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     #resume:focus-visible {
-      outline: 2px solid var(--ink);
+      outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
 
     /* Segmented mode control */
     .presets-wrap {
-      padding: 2px 14px 10px;
+      padding: 0 16px 12px;
     }
 
     #presets {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 2px;
-      padding: 3px;
+      gap: 4px;
+      padding: 4px;
       border-radius: 10px;
       background: var(--well);
-      border: 1px solid var(--well-border);
+      border: 1px solid var(--hairline);
     }
 
     .preset-btn {
@@ -276,39 +263,49 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      height: 26px;
-      border: none;
-      border-radius: 7px;
+      gap: 6px;
+      height: 28px;
+      border: 1px solid transparent;
+      border-radius: 6px;
       background: transparent;
       color: var(--ink-2);
       font: inherit;
       font-size: 12px;
       font-weight: 500;
-      letter-spacing: -0.01em;
+      letter-spacing: 0;
       cursor: pointer;
-      transition-property: background-color, color, transform, box-shadow;
+      transition-property: background-color, color, border-color, transform;
       transition-duration: 140ms;
-      transition-timing-function: ease-out;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .preset-btn.is-active {
-      background: var(--pill-on);
-      color: var(--pill-on-ink);
-      font-weight: 600;
-      box-shadow: var(--pill-shadow);
+      background: var(--preset-active);
+      border-color: var(--hairline-strong);
+      color: var(--ink);
+      box-shadow: var(--raised-sheen);
+    }
+
+    .preset-btn.is-active::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 3px;
+      background: var(--accent);
+      flex-shrink: 0;
     }
 
     .preset-btn:focus-visible {
-      outline: 2px solid var(--ink);
+      outline: 2px solid var(--accent);
       outline-offset: 1px;
     }
 
-    /* Quiet pill tabs */
+    /* Quiet tabs */
     #tabs {
       display: flex;
       align-items: center;
       gap: 4px;
-      padding: 0 14px 10px;
+      padding: 0 16px 8px;
     }
 
     .tab-btn {
@@ -316,21 +313,21 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      height: 26px;
-      padding: 0 11px;
+      height: 28px;
+      padding: 0 12px;
       border: 1px solid transparent;
-      border-radius: 999px;
+      border-radius: 8px;
       background: transparent;
       color: var(--ink-2);
       font: inherit;
       font-size: 12px;
       font-weight: 500;
-      letter-spacing: -0.01em;
+      letter-spacing: 0;
       cursor: pointer;
       white-space: nowrap;
       transition-property: background-color, color, border-color, transform;
       transition-duration: 140ms;
-      transition-timing-function: ease-out;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .tab-btn.is-active {
@@ -341,13 +338,13 @@
     }
 
     .tab-btn:focus-visible {
-      outline: 2px solid var(--ink);
+      outline: 2px solid var(--accent);
       outline-offset: 1px;
     }
 
     /* Grouped surface cards */
     #options {
-      padding: 0 14px 12px;
+      padding: 0 16px 12px;
       max-height: 392px;
       overflow-y: auto;
       overscroll-behavior: contain;
@@ -369,20 +366,20 @@
 
     #options::-webkit-scrollbar-thumb {
       background: var(--hairline-strong);
-      border-radius: 999px;
+      border-radius: 2px;
     }
 
     .section-label {
-      padding: 12px 10px 6px;
-      font-size: 11px;
+      padding: 16px 12px 8px;
+      font-size: 12px;
       font-weight: 500;
-      letter-spacing: -0.005em;
+      letter-spacing: 0;
       color: var(--ink-3);
     }
 
     .card {
       background: var(--card);
-      border: 1px solid var(--card-border);
+      border: 1px solid var(--hairline);
       border-radius: 12px;
       box-shadow: var(--card-sheen);
       padding: 4px;
@@ -394,31 +391,33 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       min-height: 36px;
-      padding: 0 10px;
+      padding: 0 12px;
       border-radius: 8px;
+      font-weight: 400;
+      letter-spacing: 0;
       user-select: none;
       transition-property: background-color;
-      transition-duration: 120ms;
-      transition-timing-function: ease-out;
+      transition-duration: 140ms;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .row-sep {
       height: 1px;
-      margin: 0 10px;
+      margin: 0 12px;
       background: var(--hairline);
     }
 
     .row.is-sub {
       min-height: 32px;
-      padding: 0 9px 0 29px;
+      padding: 0 11px 0 35px;
       color: var(--ink-2);
       font-size: 12px;
     }
 
     .sub-tray {
-      margin: 2px 0 4px;
+      margin: 4px 0;
       padding: 0;
       border-radius: 8px;
       background: var(--sub-tray);
@@ -430,11 +429,11 @@
     }
 
     .sub-tray .row-sep {
-      margin: 0 9px 0 29px;
+      margin: 0 11px 0 35px;
     }
 
     .row.is-disabled {
-      opacity: 0.4;
+      opacity: 0.44;
     }
 
     .row.is-disabled .switch {
@@ -444,7 +443,7 @@
     .row-main {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       flex: 1;
       min-width: 0;
       min-height: 36px;
@@ -456,14 +455,14 @@
     }
 
     #options.has-parents .card > .row:not(.is-sub):not(.has-children) .row-main {
-      padding-left: 20px;
+      padding-left: 24px;
     }
 
     .row-label {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      letter-spacing: -0.01em;
+      letter-spacing: 0;
     }
 
     .expand-btn {
@@ -471,8 +470,8 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 14px;
-      height: 14px;
+      width: 16px;
+      height: 16px;
       padding: 0;
       border: none;
       border-radius: 4px;
@@ -482,15 +481,16 @@
       flex-shrink: 0;
       transition-property: color, transform;
       transition-duration: 140ms;
-      transition-timing-function: ease-out;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .expand-btn svg {
-      width: 10px;
-      height: 10px;
+      width: 16px;
+      height: 16px;
+      display: block;
       transition-property: transform;
-      transition-duration: 150ms;
-      transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+      transition-duration: 140ms;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .expand-btn[aria-expanded="true"] svg {
@@ -498,56 +498,58 @@
     }
 
     .expand-btn:focus-visible {
-      outline: 2px solid var(--ink);
+      outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
 
     .child-count {
-      font-size: 10px;
-      font-weight: 500;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 400;
       font-variant-numeric: tabular-nums;
-      color: var(--ink-2);
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: var(--well);
-      border: 1px solid var(--hairline);
+      letter-spacing: 0;
+      color: var(--ink-3);
       flex-shrink: 0;
     }
 
     .child-count.is-on {
-      color: var(--ink);
-      border-color: var(--hairline-strong);
+      color: var(--ink-2);
     }
 
     footer {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 38px;
-      padding: 0 14px;
+      height: 40px;
+      padding: 0 16px;
       border-top: 1px solid var(--hairline);
-      font-size: 11px;
+      font-size: 12px;
       color: var(--ink-3);
     }
 
     #version {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
       font-variant-numeric: tabular-nums;
+      letter-spacing: 0;
     }
 
     #reset {
       appearance: none;
+      height: 28px;
+      padding: 0 8px;
       border: 1px solid transparent;
       border-radius: 6px;
       background: transparent;
       color: var(--ink-2);
       font: inherit;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 500;
-      padding: 4px 8px;
+      letter-spacing: 0;
       cursor: pointer;
       transition-property: background-color, color, border-color, transform;
       transition-duration: 140ms;
-      transition-timing-function: ease-out;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     #reset:disabled {
@@ -556,13 +558,13 @@
     }
 
     #reset:focus-visible {
-      outline: 2px solid var(--ink);
+      outline: 2px solid var(--accent);
       outline-offset: 1px;
     }
 
     @media (hover: hover) {
       #resume:hover {
-        opacity: 0.9;
+        opacity: 0.92;
       }
 
       .preset-btn:hover:not(.is-active) {
@@ -595,7 +597,7 @@
       .tab-btn:active:not(:disabled),
       .expand-btn:active:not(:disabled),
       #reset:active:not(:disabled) {
-        transform: scale(0.96);
+        transform: scale(0.98);
       }
     }
 
@@ -618,26 +620,14 @@
   <header>
     <div class="brand">
       <svg class="brand-mark" viewBox="0 0 128 128" aria-hidden="true">
-        <defs>
-          <linearGradient id="untube-bg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#222228"/>
-            <stop offset="100%" stop-color="#09090b"/>
-          </linearGradient>
-          <linearGradient id="untube-rim" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="rgba(255,255,255,0.26)"/>
-            <stop offset="55%" stop-color="rgba(255,255,255,0.11)"/>
-            <stop offset="100%" stop-color="rgba(255,255,255,0.06)"/>
-          </linearGradient>
-        </defs>
-        <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#untube-bg)"/>
-        <rect x="5.25" y="5.25" width="117.5" height="117.5" rx="28.75" fill="none" stroke="url(#untube-rim)" stroke-width="2.5"/>
-        <path d="M30 33 C30 31.3 31.3 30 33 30 H44 C45.7 30 47 31.3 47 33 V66 C47 75.9 54.6 84 64 84 C73.4 84 81 75.9 81 66 V33 C81 31.3 82.3 30 84 30 H95 C96.7 30 98 31.3 98 33 V66 C98 85.3 82.8 100 64 100 C45.2 100 30 85.3 30 66 Z" fill="#fafafa"/>
-        <rect x="54" y="30" width="20" height="14" rx="3.5" fill="#fafafa"/>
+        <rect x="4" y="4" width="120" height="120" rx="30" fill="#18181b"/>
+        <rect x="5" y="5" width="118" height="118" rx="29" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="2"/>
+        <path d="M30 33 C30 31.3 31.3 30 33 30 H44 C45.7 30 47 31.3 47 33 V66 C47 75.9 54.6 84 64 84 C73.4 84 81 75.9 81 66 V33 C81 31.3 82.3 30 84 30 H95 C96.7 30 98 31.3 98 33 V66 C98 85.3 82.8 100 64 100 C45.2 100 30 85.3 30 66 Z" fill="#ededed"/>
+        <rect x="54" y="30" width="20" height="14" rx="3.5" fill="#e5484d"/>
       </svg>
       <h1>Untube</h1>
-      <span id="active-count" class="active-meta">0 active</span>
     </div>
-    <label class="switch switch-lg" title="Turn Untube on or off">
+    <label class="switch switch-lg">
       <input type="checkbox" id="enabled" aria-label="Enable Untube">
       <span class="track" aria-hidden="true"></span>
     </label>
@@ -647,13 +637,7 @@
 
   <section id="paused-view" class="paused-wrap" hidden>
     <div class="paused-card">
-      <svg class="paused-mark" viewBox="0 0 128 128" aria-hidden="true">
-        <rect x="4" y="4" width="120" height="120" rx="30" fill="none" stroke="currentColor" stroke-width="5"/>
-        <path d="M30 33 C30 31.3 31.3 30 33 30 H44 C45.7 30 47 31.3 47 33 V66 C47 75.9 54.6 84 64 84 C73.4 84 81 75.9 81 66 V33 C81 31.3 82.3 30 84 30 H95 C96.7 30 98 31.3 98 33 V66 C98 85.3 82.8 100 64 100 C45.2 100 30 85.3 30 66 Z" fill="currentColor"/>
-        <rect x="54" y="30" width="20" height="14" rx="3.5" fill="currentColor"/>
-      </svg>
       <p class="paused-title">Untube is paused</p>
-      <p class="paused-copy">YouTube runs untouched.</p>
       <button type="button" id="resume">Turn on</button>
     </div>
   </section>
