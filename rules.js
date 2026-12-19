@@ -773,8 +773,8 @@
           },
         },
         condition: {
-          // Keep regex RE2-compact (< 2KB compiled limit in Chromium DNR).
-          regexFilter: '^https://i\\.ytimg\\.com/vi(?:_webp)?/([^/?#]+)/(?:hq720|hqdefault|sddefault|maxresdefault)\\.',
+          // Keep regex RE2-compact (< 2KB) and anchored to end so suffix/query string is replaced cleanly.
+          regexFilter: '^https://i\\.ytimg\\.com/vi(?:_webp)?/([^/?#]+)/(?:hq720|hqdefault|sddefault|maxresdefault)\\..*$',
           resourceTypes: ['image'],
         },
       });
