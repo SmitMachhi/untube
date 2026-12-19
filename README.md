@@ -38,7 +38,7 @@ Stock YouTube compared against Untube v1.0.0 defaults on desktop `www.youtube.co
 
 The popup opens to your current YouTube page (`Home`, `Video`, `Search`, or `Basics`), with `Speed` and `All` next to it. Flip the top switch to pause Untube, or tap the sun/moon icon to switch dark and light mode.
 
-- `Clean` ships as the default. It hides feeds, topic pills, Ask YouTube & AI, Shorts, mixes, merch, tickets, autoplay, in-video info cards, and related search shelves while keeping comments and 4K playback intact.
+- `Clean` ships as the default. It hides feeds, topic pills, Ask YouTube & AI, Shorts, mixes, merch, tickets, autoplay, in-video info cards, and related search shelves while keeping comments and 4K playback intact. It also adds a camera icon (`Shift+S`) to the player for one-click PNG screenshots.
 - `Focus` hides the video sidebar and comments along with title & description, the notification bell, and subscriptions.
 - `Fastest` turns on extra speed switches and leaves search channels and playlists alone.
 

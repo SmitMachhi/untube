@@ -165,6 +165,14 @@
       css: '.ytp-cards-button, .ytp-cards-teaser, .ytp-cards-button-icon, .annotation, .video-annotations, .iv-branding { display: none !important; }',
     },
     {
+      key: 'screenshotButton',
+      label: 'Screenshot button',
+      pages: ['watch'],
+      defaultValue: true,
+      hint: 'Camera icon in player (Shift+S)',
+      css: '',
+    },
+    {
       key: 'hideInaptSearch',
       label: 'Related search shelves',
       pages: ['search'],

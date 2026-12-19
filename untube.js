@@ -19,6 +19,7 @@
   'use strict';
 
   const STYLE_ID = 'untube-styles';
+  const SCREENSHOT_BTN_ID = 'untube-screenshot-btn';
   const PAGE_FLAGS_KEY = 'untube_page_flags';
   const QUALITY_KEY = 'yt-player-quality';
   const QUALITY_TTL_MS = 30 * 86400 * 1000;
@@ -38,9 +39,66 @@
     return { href: locationObj.href, pathname: locationObj.pathname };
   }
 
+  function createPlayerSvg(doc, elements) {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = doc.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '22');
+    svg.setAttribute('height', '22');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    for (const [tag, attrs] of elements) {
+      const el = doc.createElementNS(svgNS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+      svg.appendChild(el);
+    }
+    return svg;
+  }
+
+  function createCameraSvg(doc) {
+    return createPlayerSvg(doc, [
+      ['path', { d: 'M4 8.5 C4 7.4 4.9 6.5 6 6.5 H8.2 L9.6 4.8 C10 4.3 10.5 4 11.1 4 H12.9 C13.5 4 14 4.3 14.4 4.8 L15.8 6.5 H18 C19.1 6.5 20 7.4 20 8.5 V17.5 C20 18.6 19.1 19.5 18 19.5 H6 C4.9 19.5 4 18.6 4 17.5 Z' }],
+      ['circle', { cx: '12', cy: '13', r: '3.2' }],
+    ]);
+  }
+
+  function createCheckSvg(doc) {
+    return createPlayerSvg(doc, [
+      ['path', { d: 'M5 12.5 L10 17.5 L19 7.5' }],
+    ]);
+  }
+
+  function formatTimestamp(seconds) {
+    const total = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    return h > 0 ? `${pad(h)}-${pad(m)}-${pad(s)}` : `${pad(m)}-${pad(s)}`;
+  }
+
+  function buildScreenshotFilename(doc, video) {
+    const titleEl = doc.querySelector('ytd-watch-metadata h1 yt-formatted-string, h1.ytd-watch-metadata, .ytp-title-link');
+    const rawTitle = (titleEl && titleEl.textContent) || doc.title.replace(/\s*-\s*YouTube$/, '') || 'youtube';
+    const cleanTitle = rawTitle
+      .replace(/[<>:"/\\|?*\x00-\x1f]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 80) || 'youtube';
+    return `${cleanTitle} ${formatTimestamp(video.currentTime)}.png`;
+  }
+
   function createContentController({ browserAPI, doc, win, rules }) {
     let styleEl = null;
     let clickListenerAttached = false;
+    let screenshotKeyListenerAttached = false;
+    let screenshotFlashTimer = null;
     let pruneSelector = '';
     let pruneObserver = null;
     let pruneTimer = null;
@@ -153,6 +211,116 @@
       }
     }
 
+    function flashScreenshotDone() {
+      const btn = doc.getElementById(SCREENSHOT_BTN_ID);
+      if (!btn) return;
+      btn.textContent = '';
+      btn.appendChild(createCheckSvg(doc));
+      if (screenshotFlashTimer !== null) {
+        win.clearTimeout(screenshotFlashTimer);
+      }
+      screenshotFlashTimer = win.setTimeout(() => {
+        screenshotFlashTimer = null;
+        const cur = doc.getElementById(SCREENSHOT_BTN_ID);
+        if (!cur) return;
+        cur.textContent = '';
+        cur.appendChild(createCameraSvg(doc));
+      }, 900);
+    }
+
+    function captureVideoScreenshot(copyOnly) {
+      const video = doc.querySelector('#movie_player video.html5-main-video, video.html5-main-video, video');
+      if (!video || !video.videoWidth || !video.videoHeight) return false;
+
+      const canvas = doc.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return false;
+
+      try {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const filename = buildScreenshotFilename(doc, video);
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          if (win.navigator && win.navigator.clipboard && typeof win.ClipboardItem === 'function') {
+            win.navigator.clipboard.write([new win.ClipboardItem({ 'image/png': blob })]).catch(() => {});
+          }
+          if (!copyOnly) {
+            const url = win.URL.createObjectURL(blob);
+            const a = doc.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.style.display = 'none';
+            (doc.body || doc.documentElement).appendChild(a);
+            a.click();
+            a.remove();
+            win.setTimeout(() => win.URL.revokeObjectURL(url), 1000);
+          }
+          flashScreenshotDone();
+        }, 'image/png');
+        return true;
+      } catch (err) {
+        console.warn(`${LOG_PREFIX} Could not capture video screenshot:`, err);
+        return false;
+      }
+    }
+
+    function handleScreenshotKeydown(event) {
+      if (!event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+      if (typeof event.key !== 'string' || event.key.toLowerCase() !== 's') return;
+      const target = event.target;
+      const tag = target && target.tagName ? target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable)) {
+        return;
+      }
+      if (!isWatchLikePath(win.location.pathname)) return;
+      if (!rules.isEffective(latestSettings, 'screenshotButton')) return;
+      event.preventDefault();
+      captureVideoScreenshot(false);
+    }
+
+    function syncScreenshotButton(settings, pathname) {
+      const active = rules.isEffective(settings, 'screenshotButton') && isWatchLikePath(pathname);
+      if (!active) {
+        const existing = doc.getElementById(SCREENSHOT_BTN_ID);
+        if (existing) existing.remove();
+        if (screenshotKeyListenerAttached) {
+          screenshotKeyListenerAttached = false;
+          doc.removeEventListener('keydown', handleScreenshotKeydown, { capture: true });
+        }
+        return;
+      }
+
+      if (!screenshotKeyListenerAttached) {
+        screenshotKeyListenerAttached = true;
+        doc.addEventListener('keydown', handleScreenshotKeydown, { capture: true });
+      }
+
+      const rightControls = doc.querySelector('#movie_player .ytp-right-controls, .ytp-right-controls');
+      if (!rightControls) return;
+      const existing = doc.getElementById(SCREENSHOT_BTN_ID);
+      if (existing && existing.parentElement === rightControls) return;
+      if (existing) existing.remove();
+
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.id = SCREENSHOT_BTN_ID;
+      btn.className = 'ytp-button';
+      btn.title = 'Screenshot (Shift+S)';
+      btn.setAttribute('aria-label', 'Take video screenshot');
+      btn.style.display = 'inline-flex';
+      btn.style.alignItems = 'center';
+      btn.style.justifyContent = 'center';
+      btn.style.verticalAlign = 'top';
+      btn.appendChild(createCameraSvg(doc));
+      btn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        captureVideoScreenshot(Boolean(event.shiftKey));
+      });
+      rightControls.insertBefore(btn, rightControls.firstChild);
+    }
+
     function pruneNow() {
       if (!pruneSelector) return;
       const nodes = doc.querySelectorAll(pruneSelector);
@@ -167,13 +335,15 @@
         pruneTimer = null;
         pruneNow();
         syncAutoplay(latestSettings, win.location.pathname);
+        syncScreenshotButton(latestSettings, win.location.pathname);
       }, PRUNE_DEBOUNCE_MS);
     }
 
     function syncObserver(settings) {
       pruneSelector = rules.getPruneSelectors(settings).join(', ');
       const needAutoplay = rules.isEffective(settings, 'disableAutoplay') && isWatchLikePath(win.location.pathname);
-      if (!pruneSelector && !needAutoplay) {
+      const needScreenshot = rules.isEffective(settings, 'screenshotButton') && isWatchLikePath(win.location.pathname);
+      if (!pruneSelector && !needAutoplay && !needScreenshot) {
         if (pruneObserver) {
           pruneObserver.disconnect();
           pruneObserver = null;
@@ -187,6 +357,7 @@
 
       pruneNow();
       syncAutoplay(settings, win.location.pathname);
+      syncScreenshotButton(settings, win.location.pathname);
       if (!pruneObserver && doc.documentElement && typeof MutationObserver === 'function') {
         pruneObserver = new MutationObserver(scheduleObserverWork);
         pruneObserver.observe(doc.documentElement, { childList: true, subtree: true });
