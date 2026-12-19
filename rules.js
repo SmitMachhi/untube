@@ -56,7 +56,7 @@
         'ytd-feed-filter-chip-bar-renderer',
         'yt-related-chip-cloud-renderer',
         'ytd-browse[page-subtype="home"] #header.ytd-rich-grid-renderer:has(ytd-feed-filter-chip-bar-renderer)',
-      ].join(', ') + ' { display: none !important; }',
+      ].join(', ') + ' { display: none !important; } #frosted-glass.with-chipbar { height: var(--ytd-masthead-height, 56px) !important; }',
     },
     {
       key: 'hideAskAI',
@@ -227,7 +227,7 @@
       key: 'hideTopHeader',
       label: 'Hide Top Header',
       defaultValue: false,
-      css: '#masthead-container { display: none !important; } ytd-app { --ytd-masthead-height: 0px !important; }',
+      css: '#masthead-container, #frosted-glass { display: none !important; } ytd-app { --ytd-masthead-height: 0px !important; }',
     },
     {
       key: 'hideNotifications',
