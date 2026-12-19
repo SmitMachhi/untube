@@ -9,7 +9,8 @@
  * no load-time side effects. Exposed as a frozen `globalThis.Untube` object.
  *
  * Honest limits:
- * - Targets desktop https://www.youtube.com only (not m.youtube.com or embeds).
+ * - Targets desktop www.youtube.com, mobile m.youtube.com, and YouTube embeds
+ *   (including youtube-nocookie.com).
  * - Does NOT monkey-patch window.fetch or prune YouTube's internal JSON, so
  *   YouTube layout/JSON changes will not break playback.
  * - Relies on YouTube's public DOM structure and long-lived URL routes.
@@ -19,6 +20,11 @@
   'use strict';
 
   const MASTER_KEY = 'enabled';
+  const YOUTUBE_HOSTS = new Set([
+    'https://www.youtube.com',
+    'https://m.youtube.com',
+    'https://www.youtube-nocookie.com',
+  ]);
   const SUBSCRIPTIONS_URL = 'https://www.youtube.com/feed/subscriptions';
   const SEARCH_VIDEOS_SP = 'EgIQAQ==';
   const REDIRECT_PATHS = new Set(['/', '/feed/trending']);
@@ -38,6 +44,8 @@
         'ytd-browse[page-subtype="home"] #chips-wrapper',
         'ytd-browse[page-subtype="home"] ytd-feed-filter-chip-bar-renderer',
         'ytd-browse[page-subtype="home"] ytd-continuation-item-renderer',
+        'ytm-browse ytm-rich-grid-renderer',
+        'ytm-browse ytm-feed-nudge-renderer',
       ].join(', ') + HEAVY_HIDE,
     },
     {
@@ -58,6 +66,7 @@
         'ytd-feed-filter-chip-bar-renderer',
         'yt-related-chip-cloud-renderer',
         'ytd-browse[page-subtype="home"] #header.ytd-rich-grid-renderer:has(ytd-feed-filter-chip-bar-renderer)',
+        'ytm-feed-filter-chip-bar-renderer',
       ].join(', ') + ' { display: none !important; } #frosted-glass.with-chipbar { height: var(--ytd-masthead-height, 56px) !important; }',
     },
     {
@@ -81,7 +90,7 @@
       label: 'Video sidebar',
       pages: ['watch', 'core'],
       defaultValue: false,
-      css: 'ytd-watch-flexy #secondary' + HEAVY_HIDE,
+      css: 'ytd-watch-flexy #secondary, ytm-item-section-renderer[section-identifier="related-items"]' + HEAVY_HIDE,
     },
     {
       key: 'hideRecommended',
@@ -93,6 +102,9 @@
       css: [
         'ytd-watch-flexy #related',
         'ytd-watch-flexy #related ytd-continuation-item-renderer',
+        'ytm-item-section-renderer[section-identifier="related-items"]',
+        '.ytp-pause-overlay',
+        '.ytp-pause-overlay-container',
       ].join(', ') + HEAVY_HIDE,
     },
     {
@@ -133,7 +145,31 @@
         '.ytp-videowall-still',
         '.ytp-fullscreen-grid',
         '.ytp-suggestion-set',
+        '.html5-endscreen',
+        '.ytp-pause-overlay',
+        '.ytp-pause-overlay-container',
       ].join(', ') + ' { display: none !important; }',
+    },
+    {
+      key: 'disableAutoplay',
+      label: 'Stop autoplay',
+      pages: ['watch', 'core'],
+      defaultValue: true,
+      css: '.ytp-autonav-endscreen-upnext-container, .ytp-autonav-endscreen-countdown-overlay, .ytm-autonav-overlay { display: none !important; }',
+    },
+    {
+      key: 'disableAnnotations',
+      label: 'In-video info cards',
+      pages: ['watch'],
+      defaultValue: true,
+      css: '.ytp-cards-button, .ytp-cards-teaser, .ytp-cards-button-icon, .annotation, .video-annotations, .iv-branding { display: none !important; }',
+    },
+    {
+      key: 'hideInaptSearch',
+      label: 'Related search shelves',
+      pages: ['search'],
+      defaultValue: true,
+      css: 'ytd-search ytd-shelf-renderer, ytd-search ytd-horizontal-card-list-renderer, ytd-search ytd-exploratory-results-renderer, ytm-search ytm-shelf-renderer, ytm-search ytm-horizontal-card-list-renderer { display: none !important; }',
     },
     {
       key: 'hideShorts',
@@ -157,6 +193,9 @@
         'ytm-shorts-lockup-view-model',
         'ytm-shorts-lockup-view-model-v2',
         'yt-tab-shape[tab-title="Shorts"]',
+        'ytm-reel-shelf-renderer',
+        'ytm-pivot-bar-item-renderer:has(.pivot-shorts)',
+        'ytm-rich-section-renderer:has(ytm-reel-shelf-renderer)',
       ].join(', ') + ' { display: none !important; }',
     },
     {
@@ -167,6 +206,9 @@
       css: [
         'ytd-watch-flexy ytd-comments#comments',
         'ytd-watch-flexy ytd-comments#comments ytd-continuation-item-renderer',
+        'ytm-comments-entry-point-header-renderer',
+        'ytm-comment-section-renderer',
+        'ytm-engagement-panel-section-list-renderer[target-id="engagement-panel-comments-section"]',
       ].join(', ') + HEAVY_HIDE,
     },
     {
@@ -210,7 +252,7 @@
       label: 'Title & description',
       pages: ['watch'],
       defaultValue: false,
-      css: 'ytd-watch-flexy ytd-watch-metadata { display: none !important; }',
+      css: 'ytd-watch-flexy ytd-watch-metadata, ytm-slim-video-metadata-section-renderer { display: none !important; }',
     },
     {
       key: 'hideButtonsBar',
@@ -219,7 +261,7 @@
       parent: 'hideVideoInfo',
       parentMode: 'subsumedBy',
       defaultValue: false,
-      css: 'ytd-watch-flexy ytd-watch-metadata #actions { display: none !important; }',
+      css: 'ytd-watch-flexy ytd-watch-metadata #actions, ytm-slim-video-action-bar-renderer { display: none !important; }',
     },
     {
       key: 'hideChannel',
@@ -228,7 +270,7 @@
       parent: 'hideVideoInfo',
       parentMode: 'subsumedBy',
       defaultValue: false,
-      css: 'ytd-watch-flexy ytd-watch-metadata #owner { display: none !important; }',
+      css: 'ytd-watch-flexy ytd-watch-metadata #owner, ytm-slim-owner-renderer { display: none !important; }',
     },
     {
       key: 'hideDescription',
@@ -244,7 +286,7 @@
       label: 'Top bar',
       pages: ['home', 'search'],
       defaultValue: false,
-      css: '#masthead-container, #frosted-glass { display: none !important; } ytd-app { --ytd-masthead-height: 0px !important; }',
+      css: '#masthead-container, #frosted-glass, ytm-mobile-topbar-renderer { display: none !important; } ytd-app { --ytd-masthead-height: 0px !important; }',
     },
     {
       key: 'hideNotifications',
@@ -281,7 +323,7 @@
       label: 'Explore menu',
       pages: ['home'],
       defaultValue: true,
-      css: 'ytd-guide-section-renderer:has(a[href="/gaming"], a[href="/feed/trending"], a[href="/feed/podcasts"], a[href="/feed/shopping"], a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"]) { display: none !important; }',
+      css: 'ytd-guide-section-renderer:has(a[href="/gaming"], a[href="/feed/trending"], a[href="/feed/podcasts"], a[href="/feed/shopping"], a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"]), ytm-pivot-bar-item-renderer:has(.pivot-explore) { display: none !important; }',
     },
     {
       key: 'hideMoreFromYT',
@@ -300,6 +342,7 @@
         'ytd-mini-guide-entry-renderer:has(a[href="/feed/subscriptions"])',
         'ytd-guide-section-renderer:has(a[href="/feed/channels"])',
         'ytd-guide-section-renderer:has(a[href="/feed/subscriptions"]):not(:has(a[href="/"]))',
+        'ytm-pivot-bar-item-renderer:has(.pivot-subs)',
       ].join(', ') + ' { display: none !important; }',
       pathCss: {
         '/feed/subscriptions': [
@@ -325,13 +368,13 @@
       key: 'disableAmbientMode',
       label: 'Turn off video glow',
       defaultValue: true,
-      css: '#cinematics, #cinematics-container, ytd-watch-flexy #cinematics { display: none !important; content-visibility: hidden !important; }',
+      css: '#cinematics, #cinematics-container, ytd-watch-flexy #cinematics, ytm-cinematic-container-renderer { display: none !important; content-visibility: hidden !important; }',
     },
     {
       key: 'disableHoverPreviews',
       label: 'Stop hover previews',
       defaultValue: true,
-      css: 'ytd-video-preview, #video-preview, #mouseover-overlay, #hover-overlays { display: none !important; pointer-events: none !important; }',
+      css: 'ytd-video-preview, #video-preview, #mouseover-overlay, #hover-overlays, ytm-video-preview-portal { display: none !important; pointer-events: none !important; }',
     },
     {
       key: 'pruneDom',
@@ -388,7 +431,7 @@
       key: 'hideAvatars',
       label: 'Hide channel photos',
       defaultValue: false,
-      css: '#avatar-link, #avatar, #author-thumbnail, yt-avatar-shape { display: none !important; }',
+      css: '#avatar-link, #avatar, #author-thumbnail, yt-avatar-shape, ytm-profile-icon { display: none !important; }',
     },
     {
       key: 'searchVideosOnly',
@@ -403,6 +446,7 @@
     MASTER_KEY,
     'hideHomeFeed',
     'redirectToSubscriptions',
+    'disableAnnotations',
     'hideAskAI',
     'blockTelemetry',
     'disableHoverPreviews',
@@ -500,14 +544,21 @@
     } catch (_err) {
       return 'core';
     }
-    if (parsed.origin !== 'https://www.youtube.com') {
+    if (!YOUTUBE_HOSTS.has(parsed.origin)) {
       return 'core';
     }
     const path = normalizePathname(parsed.pathname);
     if (path === '/') return 'home';
-    if (path === '/watch') return 'watch';
+    if (path === '/watch' || path.startsWith('/embed/')) return 'watch';
     if (path === '/results') return 'search';
     return 'core';
+  }
+
+  function getSubscriptionsUrl(origin) {
+    if (origin === 'https://m.youtube.com') {
+      return 'https://m.youtube.com/feed/subscriptions';
+    }
+    return SUBSCRIPTIONS_URL;
   }
 
   function getOptionGroup(key) {
@@ -619,7 +670,7 @@
     } catch (_err) {
       return null;
     }
-    if (url.origin !== 'https://www.youtube.com') {
+    if (url.origin !== 'https://www.youtube.com' && url.origin !== 'https://m.youtube.com') {
       return null;
     }
     if (normalizePathname(url.pathname) !== '/results') {
@@ -712,6 +763,7 @@
       return [];
     }
     const rules = [];
+    const ytDomains = ['www.youtube.com', 'm.youtube.com', 'www.youtube-nocookie.com'];
 
     if (isEffective(settings, 'redirectToSubscriptions')) {
       rules.push({
@@ -719,10 +771,12 @@
         priority: 3,
         action: {
           type: 'redirect',
-          redirect: { url: SUBSCRIPTIONS_URL },
+          redirect: {
+            regexSubstitution: 'https://\\1.youtube.com/feed/subscriptions',
+          },
         },
         condition: {
-          regexFilter: '^https://www\\.youtube\\.com/(feed/trending/?)?(\\?.*)?$',
+          regexFilter: '^https://(www|m)\\.youtube\\.com/(?:feed/trending/?)?(?:\\?.*)?$',
           resourceTypes: ['main_frame'],
         },
       });
@@ -737,7 +791,7 @@
           priority: 4,
           action: { type: 'allow' },
           condition: {
-            regexFilter: '^https://www\\.youtube\\.com/results\\?(?:[^#]*&)?sp=',
+            regexFilter: '^https://(?:www|m)\\.youtube\\.com/results\\?(?:[^#]*&)?sp=',
             resourceTypes: ['main_frame'],
           },
         },
@@ -755,7 +809,7 @@
             },
           },
           condition: {
-            regexFilter: '^https://www\\.youtube\\.com/results\\?.*search_query=',
+            regexFilter: '^https://(?:www|m)\\.youtube\\.com/results\\?.*search_query=',
             resourceTypes: ['main_frame'],
           },
         }
@@ -766,18 +820,18 @@
       // uBO-safe set: NEVER block /api/stats/watchtime, /api/stats/playback,
       // /api/stats/qoe, or /generate_204 (breaks watch history or causes fake buffering).
       const telemetryRules = [
-        [10, '||www.youtube.com/youtubei/v1/log_event', ['xmlhttprequest', 'ping', 'other']],
-        [12, '||www.youtube.com/api/stats/atr', ['xmlhttprequest', 'ping', 'image', 'other']],
-        [13, '||www.youtube.com/ptracking', ['xmlhttprequest', 'ping', 'image', 'other']],
-        [14, '||www.youtube.com/pcs/activeview', ['xmlhttprequest', 'ping', 'image', 'other']],
-        [16, '||www.youtube.com/attribution_link?', ['image', 'other']],
+        [10, '/youtubei/v1/log_event', ['xmlhttprequest', 'ping', 'other']],
+        [12, '/api/stats/atr', ['xmlhttprequest', 'ping', 'image', 'other']],
+        [13, '/ptracking', ['xmlhttprequest', 'ping', 'image', 'other']],
+        [14, '/pcs/activeview', ['xmlhttprequest', 'ping', 'image', 'other']],
+        [16, '/attribution_link?', ['image', 'other']],
       ];
       for (const [id, urlFilter, resourceTypes] of telemetryRules) {
         rules.push({
           id,
           priority: 1,
           action: { type: 'block' },
-          condition: { urlFilter, resourceTypes },
+          condition: { urlFilter, requestDomains: ytDomains, resourceTypes },
         });
       }
       rules.push({
@@ -794,7 +848,7 @@
           },
         },
         condition: {
-          urlFilter: '||www.youtube.com/',
+          requestDomains: ['www.youtube.com', 'm.youtube.com'],
           resourceTypes: ['main_frame'],
         },
       });
@@ -819,7 +873,8 @@
           priority: 1,
           action: { type: 'block' },
           condition: {
-            urlFilter: '||www.youtube.com/youtubei/v1/live_chat/',
+            urlFilter: '/youtubei/v1/live_chat/',
+            requestDomains: ytDomains,
             resourceTypes: ['xmlhttprequest', 'other'],
           },
         },
@@ -828,7 +883,8 @@
           priority: 1,
           action: { type: 'block' },
           condition: {
-            urlFilter: '||www.youtube.com/live_chat?',
+            urlFilter: '/live_chat?',
+            requestDomains: ytDomains,
             resourceTypes: ['sub_frame'],
           },
         }
@@ -841,7 +897,8 @@
         priority: 1,
         action: { type: 'block' },
         condition: {
-          urlFilter: '||www.youtube.com/youtubei/v1/reel/',
+          urlFilter: '/youtubei/v1/reel/',
+          requestDomains: ytDomains,
           resourceTypes: ['xmlhttprequest', 'other'],
         },
       });
@@ -853,7 +910,8 @@
         priority: 1,
         action: { type: 'block' },
         condition: {
-          urlFilter: '||www.youtube.com/youtubei/v1/notification/',
+          urlFilter: '/youtubei/v1/notification/',
+          requestDomains: ytDomains,
           resourceTypes: ['xmlhttprequest', 'other'],
         },
       });
@@ -865,7 +923,8 @@
         priority: 1,
         action: { type: 'block' },
         condition: {
-          urlFilter: '||www.youtube.com/youtubei/v1/youchat/',
+          urlFilter: '/youtubei/v1/youchat/',
+          requestDomains: ytDomains,
           resourceTypes: ['xmlhttprequest', 'other'],
         },
       });
@@ -889,23 +948,39 @@
       }
     }
 
+    if (isEffective(settings, 'blockPlayerExtras') || isEffective(settings, 'disableAnnotations')) {
+      rules.push({
+        id: 38,
+        priority: 1,
+        action: { type: 'block' },
+        condition: {
+          urlFilter: '/s/player/*/annotations_module.js',
+          requestDomains: ytDomains,
+          resourceTypes: ['script'],
+        },
+      });
+    }
+
     if (isEffective(settings, 'blockPlayerExtras')) {
       const extraRules = [
-        [34, '||www.gstatic.com/cv/js/sender/', ['script', 'other']],
-        [35, '||www.gstatic.com/eureka/clank/', ['script', 'other']],
-        [36, '||www.youtube.com/s/player/*/remote.js', ['script']],
-        [37, '||www.youtube.com/s/player/*/offline.js', ['script']],
-        [38, '||www.youtube.com/s/player/*/annotations_module.js', ['script']],
-        [39, '||www.youtube.com/s/player/*/endscreen.js', ['script']],
-        [40, '||www.youtube.com/s/player/*/miniplayer.js', ['script']],
-        [41, '||www.youtube.com/s/desktop/*/lottie-light.js', ['script']],
+        [34, '||www.gstatic.com/cv/js/sender/', null, ['script', 'other']],
+        [35, '||www.gstatic.com/eureka/clank/', null, ['script', 'other']],
+        [36, '/s/player/*/remote.js', ytDomains, ['script']],
+        [37, '/s/player/*/offline.js', ytDomains, ['script']],
+        [39, '/s/player/*/endscreen.js', ytDomains, ['script']],
+        [40, '/s/player/*/miniplayer.js', ytDomains, ['script']],
+        [41, '/s/desktop/*/lottie-light.js', ytDomains, ['script']],
       ];
-      for (const [id, urlFilter, resourceTypes] of extraRules) {
+      for (const [id, urlFilter, requestDomains, resourceTypes] of extraRules) {
+        const condition = { urlFilter, resourceTypes };
+        if (requestDomains) {
+          condition.requestDomains = requestDomains;
+        }
         rules.push({
           id,
           priority: 1,
           action: { type: 'block' },
-          condition: { urlFilter, resourceTypes },
+          condition,
         });
       }
     }
@@ -1003,6 +1078,7 @@
     isOptionDisabledInUi,
     isEffective,
     shouldRedirect,
+    getSubscriptionsUrl,
     getFilteredSearchUrl,
     mergePrefAmbientOff,
     getPruneSelectors,

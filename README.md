@@ -1,6 +1,6 @@
 # Untube
 
-Untube hides YouTube distractions and cuts wasted memory on desktop `www.youtube.com`.
+Untube hides YouTube distractions and cuts wasted memory on desktop, mobile (`m.youtube.com`), and YouTube embeds.
 
 ![Untube before and after demo](screenshots/untube-demo.gif)
 
@@ -36,9 +36,9 @@ Stock YouTube compared against Untube v1.0.0 defaults on desktop `www.youtube.co
 
 ![Untube popup overview](screenshots/popup-overview.png)
 
-The popup opens to your current YouTube page (`Home`, `Video`, `Search`, or `Basics`), with `Speed` and `All` next to it. Flip the top switch to pause Untube.
+The popup opens to your current YouTube page (`Home`, `Video`, `Search`, or `Basics`), with `Speed` and `All` next to it. Flip the top switch to pause Untube, or tap the sun/moon icon to switch dark and light mode.
 
-- `Clean` ships as the default. It hides feeds and topic pills plus Ask YouTube & AI, Shorts, mixes, merch, tickets, and sidebar promo groups while keeping comments and 4K playback intact.
+- `Clean` ships as the default. It hides feeds, topic pills, Ask YouTube & AI, Shorts, mixes, merch, tickets, autoplay, in-video info cards, and related search shelves while keeping comments and 4K playback intact.
 - `Focus` hides the video sidebar and comments along with title & description, the notification bell, and subscriptions.
 - `Fastest` turns on extra speed switches and leaves search channels and playlists alone.
 
@@ -82,7 +82,7 @@ Run `sh release.sh` to build `untube.zip`.
 
 ## Limits
 
-Desktop `www.youtube.com` only (no mobile site or embeds). Turning a pruned section back on (like comments or up-next cards) needs a refresh while `Free unused memory` stays on. Settings stay in your browser (`storage.local`). No account or sync.
+Runs on `www.youtube.com`, `m.youtube.com`, and embeds (including `youtube-nocookie.com`). Turning a pruned section back on (like comments or up-next cards) needs a refresh while `Free unused memory` stays on. Settings stay in your browser (`storage.local`). No account or sync.
 
 ## License
 

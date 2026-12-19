@@ -15,6 +15,8 @@
   ],
   "host_permissions": [
     "*://www.youtube.com/*",
+    "*://m.youtube.com/*",
+    "*://www.youtube-nocookie.com/*",
     "*://i.ytimg.com/*"
   ],
   "action": {
@@ -32,15 +34,25 @@
   },
   "content_scripts": [
     {
-      "matches": ["*://www.youtube.com/*"],
+      "matches": [
+        "*://www.youtube.com/*",
+        "*://m.youtube.com/*",
+        "*://www.youtube-nocookie.com/*"
+      ],
       "js": ["rules.js", "untube.js"],
-      "run_at": "document_start"
+      "run_at": "document_start",
+      "all_frames": true
     },
     {
-      "matches": ["*://www.youtube.com/*"],
+      "matches": [
+        "*://www.youtube.com/*",
+        "*://m.youtube.com/*",
+        "*://www.youtube-nocookie.com/*"
+      ],
       "js": ["page_hooks.js"],
       "run_at": "document_start",
-      "world": "MAIN"
+      "world": "MAIN",
+      "all_frames": true
     }
   ],
   "browser_specific_settings": {

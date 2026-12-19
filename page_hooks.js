@@ -2,8 +2,9 @@
  * Untube — page_hooks.js
  *
  * Lightweight MAIN-world script injected at `document_start` on desktop
- * https://www.youtube.com. Reads flags synced from `untube.js` via
- * `localStorage['untube_page_flags']` and updates live on `untube-flags-updated`.
+ * www.youtube.com, mobile m.youtube.com, and YouTube embeds. Reads flags synced
+ * from `untube.js` via `localStorage['untube_page_flags']` and updates live on
+ * `untube-flags-updated`.
  *
  * Only owns 3 small, fail-open Web-API hooks that cannot run in the isolated world:
  * 1. Capture-phase hover event block on feed/search cards (stops live video
@@ -24,7 +25,7 @@
   const IDB_CLOSE_DELAY_MS = 15000;
   const AV1_RE = /\bav0?1\b|\bav99\b/i;
   const HOVER_CARD_SELECTOR =
-    'ytd-thumbnail, yt-thumbnail-view-model, ytd-video-renderer, yt-lockup-view-model, ytd-rich-item-renderer';
+    'ytd-thumbnail, yt-thumbnail-view-model, ytd-video-renderer, yt-lockup-view-model, ytd-rich-item-renderer, ytm-video-with-context-renderer, ytm-rich-item-renderer';
   const INTERACTIVE_ALLOW_SELECTOR =
     'button, yt-icon-button, [role="button"], ytd-menu-renderer, tp-yt-paper-listbox';
 
@@ -63,10 +64,10 @@
   readFlags();
   window.addEventListener('untube-flags-updated', readFlags);
 
-  // 1. Capture-phase hover preview blocker (non-/watch pages only)
+  // 1. Capture-phase hover preview blocker (non-/watch and non-/embed pages only)
   function blockHoverPreview(event) {
     if (!flags.enabled || !flags.disableHoverPreviews) return;
-    if (window.location.pathname === '/watch') return;
+    if (window.location.pathname === '/watch' || window.location.pathname.startsWith('/embed/')) return;
 
     const target = event.target;
     if (!target || typeof target.closest !== 'function') return;

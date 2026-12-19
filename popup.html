@@ -32,7 +32,7 @@
     }
 
     @media (prefers-color-scheme: light) {
-      :root {
+      :root:not([data-theme="dark"]) {
         --well: #ececef;
         --canvas: #fafafa;
         --card: #ffffff;
@@ -57,6 +57,37 @@
         --danger-border: rgba(220, 38, 38, 0.24);
         --danger-ink: #991b1b;
       }
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --well: #ececef;
+      --canvas: #fafafa;
+      --card: #ffffff;
+      --raised: #f4f4f5;
+      --preset-active: var(--card);
+      --sub-tray: #f7f7f8;
+      --hover: rgba(23, 23, 23, 0.04);
+      --hairline: rgba(23, 23, 23, 0.08);
+      --hairline-strong: rgba(23, 23, 23, 0.14);
+      --ink: #171717;
+      --ink-2: #525252;
+      --ink-3: #737373;
+      --accent: #dc2626;
+      --accent-fill: #dc2626;
+      --accent-ink: #ffffff;
+      --switch-off: #d4d4d8;
+      --thumb-off: #ffffff;
+      --thumb-on: #ffffff;
+      --card-sheen: 0 1px 2px rgba(0, 0, 0, 0.04);
+      --raised-sheen: 0 1px 2px rgba(0, 0, 0, 0.06);
+      --danger-bg: rgba(220, 38, 38, 0.08);
+      --danger-border: rgba(220, 38, 38, 0.24);
+      --danger-ink: #991b1b;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
     }
 
     * {
@@ -108,6 +139,42 @@
       font-weight: 600;
       letter-spacing: 0;
       color: var(--ink);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-3);
+      cursor: pointer;
+      transition-property: background-color, color, transform;
+      transition-duration: 140ms;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .icon-btn svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+
+    .icon-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
     }
 
     /* Matte graphite + red tally switch */
@@ -595,6 +662,11 @@
         color: var(--ink);
       }
 
+      .icon-btn:hover {
+        background: var(--hover);
+        color: var(--ink);
+      }
+
       #reset:hover:not(:disabled) {
         background: var(--card);
         border-color: var(--hairline);
@@ -611,6 +683,7 @@
       .preset-btn:active:not(:disabled),
       .tab-btn:active:not(:disabled),
       .expand-btn:active:not(:disabled),
+      .icon-btn:active:not(:disabled),
       #reset:active:not(:disabled) {
         transform: scale(0.98);
       }
@@ -624,6 +697,7 @@
       .row,
       .expand-btn,
       .expand-btn svg,
+      .icon-btn,
       #resume,
       #reset,
       #version {
@@ -643,10 +717,13 @@
       </svg>
       <h1>Untube</h1>
     </div>
-    <label class="switch switch-lg">
-      <input type="checkbox" id="enabled" aria-label="Enable Untube">
-      <span class="track" aria-hidden="true"></span>
-    </label>
+    <div class="header-actions">
+      <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch theme"></button>
+      <label class="switch switch-lg">
+        <input type="checkbox" id="enabled" aria-label="Enable Untube">
+        <span class="track" aria-hidden="true"></span>
+      </label>
+    </div>
   </header>
 
   <div id="status" class="status" role="alert" hidden></div>

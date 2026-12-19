@@ -10,12 +10,46 @@
   'use strict';
 
   const LOG_PREFIX = '[Untube]';
+  const THEME_KEY = 'popupTheme';
   const PAGE_TAB_LABELS = Object.freeze({
     home: 'Home',
     watch: 'Video',
     search: 'Search',
     core: 'Basics',
   });
+
+  function createSvgIcon(doc, children) {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = doc.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.5');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    for (const [tag, attrs] of children) {
+      const el = doc.createElementNS(svgNS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+      svg.appendChild(el);
+    }
+    return svg;
+  }
+
+  function createSunSvg(doc) {
+    return createSvgIcon(doc, [
+      ['circle', { cx: '8', cy: '8', r: '3' }],
+      ['path', { d: 'M8 1.5 V3 M8 13 V14.5 M1.5 8 H3 M13 8 H14.5 M3.4 3.4 L4.5 4.5 M11.5 11.5 L12.6 12.6 M12.6 3.4 L11.5 4.5 M4.5 11.5 L3.4 12.6' }],
+    ]);
+  }
+
+  function createMoonSvg(doc) {
+    return createSvgIcon(doc, [
+      ['path', { d: 'M13.2 9.8 A5.5 5.5 0 1 1 6.2 2.8 A4.3 4.3 0 0 0 13.2 9.8 Z' }],
+    ]);
+  }
 
   function createChevronSvg(doc) {
     const svgNS = 'http://www.w3.org/2000/svg';
@@ -35,6 +69,7 @@
 
   function createPopupController({ browserAPI, doc, rules }) {
     const masterCheckbox = doc.getElementById(rules.MASTER_KEY);
+    const themeToggleBtn = doc.getElementById('theme-toggle');
     const statusBanner = doc.getElementById('status');
     const pausedView = doc.getElementById('paused-view');
     const activeView = doc.getElementById('active-view');
@@ -62,6 +97,56 @@
     let currentSettings = rules.normalizeSettings(null);
     let currentTab = 'page';
     let pageContext = 'core';
+    let currentTheme = null;
+
+    function getEffectiveTheme() {
+      if (currentTheme === 'dark' || currentTheme === 'light') {
+        return currentTheme;
+      }
+      const win = doc.defaultView;
+      if (win && typeof win.matchMedia === 'function' && win.matchMedia('(prefers-color-scheme: light)').matches) {
+        return 'light';
+      }
+      return 'dark';
+    }
+
+    function renderTheme() {
+      if (currentTheme === 'dark' || currentTheme === 'light') {
+        doc.documentElement.dataset.theme = currentTheme;
+      } else {
+        delete doc.documentElement.dataset.theme;
+      }
+      if (!themeToggleBtn) return;
+      const effective = getEffectiveTheme();
+      themeToggleBtn.textContent = '';
+      themeToggleBtn.appendChild(effective === 'dark' ? createSunSvg(doc) : createMoonSvg(doc));
+      themeToggleBtn.setAttribute(
+        'aria-label',
+        effective === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+      );
+    }
+
+    async function loadTheme() {
+      try {
+        const res = await browserAPI.storage.local.get([THEME_KEY]);
+        const saved = res && res[THEME_KEY];
+        currentTheme = saved === 'dark' || saved === 'light' ? saved : null;
+      } catch (_err) {
+        currentTheme = null;
+      }
+      renderTheme();
+    }
+
+    async function toggleTheme() {
+      const next = getEffectiveTheme() === 'dark' ? 'light' : 'dark';
+      currentTheme = next;
+      renderTheme();
+      try {
+        await browserAPI.storage.local.set({ [THEME_KEY]: next });
+      } catch (err) {
+        console.error(`${LOG_PREFIX} Failed to save theme:`, err);
+      }
+    }
 
     function showError(message) {
       statusBanner.textContent = message;
@@ -416,18 +501,27 @@
 
       buildPresets();
       buildTabs();
+      renderTheme();
       renderState(currentSettings);
 
       doc.addEventListener('change', handleToggleChange);
+      if (themeToggleBtn) {
+        themeToggleBtn.addEventListener('click', toggleTheme);
+      }
       resumeButton.addEventListener('click', () => applySettingsPatch({ [rules.MASTER_KEY]: true }));
       resetButton.addEventListener('click', () => applySettingsPatch({ ...rules.DEFAULTS }));
 
-      browserAPI.storage.onChanged.addListener((_changes, areaName) => {
-        if (areaName === 'local') {
+      browserAPI.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName !== 'local') return;
+        if (Object.prototype.hasOwnProperty.call(changes, THEME_KEY)) {
+          loadTheme();
+        }
+        if (rules.getOptionKeys().some((k) => Object.prototype.hasOwnProperty.call(changes, k))) {
           loadSettings();
         }
       });
 
+      await loadTheme();
       await detectActiveTabContext();
       buildTabs();
       await loadSettings();
