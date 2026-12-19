@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Untube",
-  "version": "1.0.2",
+  "version": "1.0.0",
   "description": "Hide YouTube distractions and cut wasted telemetry, skeletons, hover previews, and background polling for faster browsing.",
   "icons": {
     "32": "icons/untube.png",
