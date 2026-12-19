@@ -104,6 +104,9 @@
     let pruneTimer = null;
     let spaCleanupTimer = null;
     let latestSettings = rules.normalizeSettings(null);
+    const playlistTools = globalThis.UntubePlaylist
+      ? globalThis.UntubePlaylist.createController({ doc, win })
+      : null;
 
     function ensureStyleElement() {
       if (styleEl && styleEl.isConnected) {
@@ -336,14 +339,31 @@
         pruneNow();
         syncAutoplay(latestSettings, win.location.pathname);
         syncScreenshotButton(latestSettings, win.location.pathname);
+        if (playlistTools) {
+          playlistTools.sync(
+            rules.isEffective(latestSettings, 'watchLaterTools'),
+            win.location.pathname,
+            win.location.href
+          );
+        }
       }, PRUNE_DEBOUNCE_MS);
     }
 
     function syncObserver(settings) {
+      if (playlistTools) {
+        playlistTools.sync(
+          rules.isEffective(settings, 'watchLaterTools'),
+          win.location.pathname,
+          win.location.href
+        );
+      }
       pruneSelector = rules.getPruneSelectors(settings).join(', ');
       const needAutoplay = rules.isEffective(settings, 'disableAutoplay') && isWatchLikePath(win.location.pathname);
       const needScreenshot = rules.isEffective(settings, 'screenshotButton') && isWatchLikePath(win.location.pathname);
-      if (!pruneSelector && !needAutoplay && !needScreenshot) {
+      const needPlaylist =
+        rules.isEffective(settings, 'watchLaterTools') &&
+        rules.normalizePathname(win.location.pathname) === '/playlist';
+      if (!pruneSelector && !needAutoplay && !needScreenshot && !needPlaylist) {
         if (pruneObserver) {
           pruneObserver.disconnect();
           pruneObserver = null;

@@ -173,6 +173,14 @@
       css: '',
     },
     {
+      key: 'watchLaterTools',
+      label: 'Watch Later tools',
+      pages: ['playlist'],
+      defaultValue: true,
+      hint: 'Bulk clear or save to Watch Later',
+      css: '',
+    },
+    {
       key: 'hideInaptSearch',
       label: 'Related search shelves',
       pages: ['search'],
@@ -559,6 +567,7 @@
     if (path === '/') return 'home';
     if (path === '/watch' || path.startsWith('/embed/')) return 'watch';
     if (path === '/results') return 'search';
+    if (path === '/playlist') return 'playlist';
     return 'core';
   }
 

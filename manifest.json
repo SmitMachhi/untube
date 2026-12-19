@@ -39,7 +39,7 @@
         "*://m.youtube.com/*",
         "*://www.youtube-nocookie.com/*"
       ],
-      "js": ["rules.js", "untube.js"],
+      "js": ["rules.js", "playlist_tools.js", "untube.js"],
       "run_at": "document_start",
       "all_frames": true
     },

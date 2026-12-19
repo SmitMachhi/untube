@@ -36,9 +36,9 @@ Stock YouTube compared against Untube v1.0.0 defaults on desktop `www.youtube.co
 
 ![Untube popup overview](screenshots/popup-overview.png)
 
-The popup opens to your current YouTube page (`Home`, `Video`, `Search`, or `Basics`), with `Speed` and `All` next to it. Flip the top switch to pause Untube, or tap the sun/moon icon to switch dark and light mode.
+The popup opens to your current YouTube page (`Home`, `Video`, `Search`, `Playlist`, or `Basics`), with `Speed` and `All` next to it. Flip the top switch to pause Untube, or tap the sun/moon icon to switch dark and light mode.
 
-- `Clean` ships as the default. It hides feeds, topic pills, Ask YouTube & AI, Shorts, mixes, merch, tickets, autoplay, in-video info cards, and related search shelves while keeping comments and 4K playback intact. It also adds a camera icon (`Shift+S`) to the player for one-click PNG screenshots.
+- `Clean` ships as the default. It hides feeds, topic pills, Ask YouTube & AI, Shorts, mixes, merch, tickets, autoplay, in-video info cards, and related search shelves while keeping comments and 4K playback intact. It also adds a camera icon (`Shift+S`) to the player for one-click PNG screenshots and bulk Watch Later tools on playlist pages (skips Liked Videos).
 - `Focus` hides the video sidebar and comments along with title & description, the notification bell, and subscriptions.
 - `Fastest` turns on extra speed switches and leaves search channels and playlists alone.
 
@@ -73,7 +73,8 @@ Off by default.
 No frameworks, no build step, no dependencies.
 
 - `rules.js` stores options, defaults, presets, CSS rules, and dynamic `declarativeNetRequest` rules.
-- `untube.js` runs at `document_start` to inject `#untube-styles`, handle `PREF.f7` and SPA redirects, and prune hidden DOM nodes.
+- `playlist_tools.js` adds Watch Later bulk clear and save-playlist actions on `/playlist` pages.
+- `untube.js` runs at `document_start` to inject `#untube-styles`, handle `PREF.f7` and SPA redirects, add the player screenshot icon, and prune hidden DOM nodes.
 - `page_hooks.js` runs in the `MAIN` world with zero `fetch`, `XHR`, or JSON monkey-patching. It cancels hover previews, closes idle IndexedDB handles, and swaps AV1 for VP9.
 - `sync_rulesets.js` seeds defaults on install and syncs dynamic DNR rules on change.
 - `popup.html` and `popup.js` draw the popup from `rules.js` with dark/light themes and Reset.
