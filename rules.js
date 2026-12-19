@@ -315,7 +315,43 @@
       label: 'Disable Hover Video Previews',
       defaultValue: true,
       hint: 'Stops hover preview players and blocks animated WebP preview downloads.',
-      css: 'ytd-video-preview, #video-preview, #mouseover-overlay, #hover-overlays { display: none !important; }',
+      css: 'ytd-video-preview, #video-preview, #mouseover-overlay, #hover-overlays { display: none !important; pointer-events: none !important; }',
+    },
+    {
+      key: 'pruneDom',
+      label: 'Prune Hidden DOM & SPA Leak',
+      defaultValue: true,
+      hint: 'Removes hidden heavy sections (related, comments, skeletons) and cleans inactive SPA pages to cut RAM.',
+      css: '',
+    },
+    {
+      key: 'blockFonts',
+      section: 'Turbo',
+      label: 'Block Google Fonts',
+      defaultValue: false,
+      hint: 'Uses system fonts (-330 to -430 KB, -8 MB RAM). Keeps all YouTube icons intact.',
+      css: '',
+    },
+    {
+      key: 'blockPlayerExtras',
+      label: 'Block Cast & Extra Player JS',
+      defaultValue: false,
+      hint: 'Blocks Cast, remote, offline, miniplayer, endscreen & Lottie scripts (-230 to -300 KB). Disables Chromecast & miniplayer.',
+      css: '',
+    },
+    {
+      key: 'lowResThumbnails',
+      label: 'Lightweight Thumbnails (320p)',
+      defaultValue: false,
+      hint: 'Rewrites high-res thumbnails to mqdefault.jpg (-90 to -180 KB per page).',
+      css: '',
+    },
+    {
+      key: 'capQuality720p',
+      label: 'Cap Video Quality at 720p',
+      defaultValue: false,
+      hint: 'Sets YouTube default player quality to 720p at startup (3-5x less video data than 4K).',
+      css: '',
     },
     {
       key: 'searchVideosOnly',
@@ -336,6 +372,9 @@
     'hideLiveChat',
     'hideShorts',
     'hideNotifications',
+    'blockFonts',
+    'blockPlayerExtras',
+    'lowResThumbnails',
     'searchVideosOnly',
   ]);
 
@@ -445,6 +484,81 @@
     return url.toString();
   }
 
+  function mergePrefAmbientOff(cookieString) {
+    const raw = typeof cookieString === 'string' ? cookieString : '';
+    let prefValue = '';
+    for (const part of raw.split(';')) {
+      const trimmed = part.trim();
+      if (trimmed.startsWith('PREF=')) {
+        prefValue = trimmed.slice(5);
+        break;
+      }
+    }
+
+    const params = prefValue ? prefValue.split('&').filter(Boolean) : [];
+    let found = false;
+    let updated = false;
+
+    for (let i = 0; i < params.length; i++) {
+      const eq = params[i].indexOf('=');
+      const key = eq >= 0 ? params[i].slice(0, eq) : params[i];
+      if (key !== 'f7') continue;
+
+      found = true;
+      const val = eq >= 0 ? params[i].slice(eq + 1) : '';
+      const parsed = parseInt(val || '0', 16);
+      const cur = Number.isNaN(parsed) ? 0 : parsed;
+      if ((cur & 0x40) !== 0) {
+        return null;
+      }
+      params[i] = `f7=${(cur | 0x40).toString(16)}`;
+      updated = true;
+      break;
+    }
+
+    if (!found) {
+      params.push('f7=40');
+      updated = true;
+    }
+
+    return updated ? params.join('&') : null;
+  }
+
+  function getPruneSelectors(settings) {
+    if (!isEffective(settings, 'pruneDom')) {
+      return [];
+    }
+    const selectors = [];
+    if (isEffective(settings, 'hideRecommended') || isEffective(settings, 'hideVideoSidebar')) {
+      selectors.push(
+        'ytd-watch-flexy #related ytd-compact-video-renderer',
+        'ytd-watch-flexy #related yt-lockup-view-model',
+        'ytd-watch-flexy #related ytd-continuation-item-renderer'
+      );
+    }
+    if (isEffective(settings, 'hideComments')) {
+      selectors.push(
+        'ytd-watch-flexy ytd-comments#comments ytd-comment-thread-renderer',
+        'ytd-watch-flexy ytd-comments#comments ytd-continuation-item-renderer'
+      );
+    }
+    if (isEffective(settings, 'hideSkeletons')) {
+      selectors.push(
+        '#home-page-skeleton',
+        '#watch-page-skeleton',
+        '.watch-skeleton',
+        'ytd-ghost-grid-renderer'
+      );
+    }
+    if (isEffective(settings, 'disableAmbientMode')) {
+      selectors.push('#cinematics canvas', '#cinematics-container canvas');
+    }
+    if (isEffective(settings, 'disableHoverPreviews')) {
+      selectors.push('ytd-video-preview');
+    }
+    return selectors;
+  }
+
   function buildNetworkRules(settings) {
     if (!settings || !settings[MASTER_KEY]) {
       return [];
@@ -454,7 +568,7 @@
     if (isEffective(settings, 'redirectToSubscriptions')) {
       rules.push({
         id: 1,
-        priority: 1,
+        priority: 3,
         action: {
           type: 'redirect',
           redirect: { url: SUBSCRIPTIONS_URL },
@@ -467,12 +581,12 @@
     }
 
     if (isEffective(settings, 'searchVideosOnly')) {
-      // Priority-2 allow keeps user-chosen filters (any existing `sp=` param) untouched
+      // Priority-4 allow keeps user-chosen filters (any existing `sp=` param) untouched
       // without using negative lookahead, which RE2 does not support.
       rules.push(
         {
           id: 2,
-          priority: 2,
+          priority: 4,
           action: { type: 'allow' },
           condition: {
             regexFilter: '^https://www\\.youtube\\.com/results\\?(?:[^#]*&)?sp=',
@@ -481,7 +595,7 @@
         },
         {
           id: 3,
-          priority: 1,
+          priority: 3,
           action: {
             type: 'redirect',
             redirect: {
@@ -501,14 +615,14 @@
     }
 
     if (isEffective(settings, 'blockTelemetry')) {
-      // Never block /api/stats/watchtime or /api/stats/playback so Watch History stays intact.
+      // uBO-safe set: NEVER block /api/stats/watchtime, /api/stats/playback,
+      // /api/stats/qoe, or /generate_204 (breaks watch history or causes fake buffering).
       const telemetryRules = [
         [10, '||www.youtube.com/youtubei/v1/log_event', ['xmlhttprequest', 'ping', 'other']],
-        [11, '||www.youtube.com/api/stats/qoe', ['xmlhttprequest', 'ping', 'image', 'other']],
         [12, '||www.youtube.com/api/stats/atr', ['xmlhttprequest', 'ping', 'image', 'other']],
         [13, '||www.youtube.com/ptracking', ['xmlhttprequest', 'ping', 'image', 'other']],
         [14, '||www.youtube.com/pcs/activeview', ['xmlhttprequest', 'ping', 'image', 'other']],
-        [15, '||www.youtube.com/generate_204', ['xmlhttprequest', 'ping', 'image', 'other']],
+        [16, '||www.youtube.com/attribution_link?', ['image', 'other']],
       ];
       for (const [id, urlFilter, resourceTypes] of telemetryRules) {
         rules.push({
@@ -518,6 +632,24 @@
           condition: { urlFilter, resourceTypes },
         });
       }
+      rules.push({
+        id: 17,
+        priority: 1,
+        action: {
+          type: 'redirect',
+          redirect: {
+            transform: {
+              queryTransform: {
+                removeParams: ['pp', 'si', 'is'],
+              },
+            },
+          },
+        },
+        condition: {
+          urlFilter: '||www.youtube.com/',
+          resourceTypes: ['main_frame'],
+        },
+      });
     }
 
     if (isEffective(settings, 'disableHoverPreviews')) {
@@ -591,6 +723,63 @@
       });
     }
 
+    if (isEffective(settings, 'blockFonts')) {
+      // Never block fonts.gstatic.com/s/i/* (UI icon SVGs — blocking causes a 377-req retry storm).
+      const fontRules = [
+        [30, '||fonts.googleapis.com/', ['stylesheet', 'font', 'other']],
+        [31, '||fonts.gstatic.com/s/roboto/', ['font', 'other']],
+        [32, '||fonts.gstatic.com/s/youtubemarquee/', ['font', 'other']],
+        [33, '||fonts.gstatic.com/l/', ['font', 'other']],
+      ];
+      for (const [id, urlFilter, resourceTypes] of fontRules) {
+        rules.push({
+          id,
+          priority: 1,
+          action: { type: 'block' },
+          condition: { urlFilter, resourceTypes },
+        });
+      }
+    }
+
+    if (isEffective(settings, 'blockPlayerExtras')) {
+      const extraRules = [
+        [34, '||www.gstatic.com/cv/js/sender/', ['script', 'other']],
+        [35, '||www.gstatic.com/eureka/clank/', ['script', 'other']],
+        [36, '||www.youtube.com/s/player/*/remote.js', ['script']],
+        [37, '||www.youtube.com/s/player/*/offline.js', ['script']],
+        [38, '||www.youtube.com/s/player/*/annotations_module.js', ['script']],
+        [39, '||www.youtube.com/s/player/*/endscreen.js', ['script']],
+        [40, '||www.youtube.com/s/player/*/miniplayer.js', ['script']],
+        [41, '||www.youtube.com/s/desktop/*/lottie-light.js', ['script']],
+      ];
+      for (const [id, urlFilter, resourceTypes] of extraRules) {
+        rules.push({
+          id,
+          priority: 1,
+          action: { type: 'block' },
+          condition: { urlFilter, resourceTypes },
+        });
+      }
+    }
+
+    if (isEffective(settings, 'lowResThumbnails')) {
+      rules.push({
+        id: 42,
+        priority: 1,
+        action: {
+          type: 'redirect',
+          redirect: {
+            regexSubstitution: 'https://i.ytimg.com/vi/\\1/mqdefault.jpg',
+          },
+        },
+        condition: {
+          // Keep regex RE2-compact (< 2KB compiled limit in Chromium DNR).
+          regexFilter: '^https://i\\.ytimg\\.com/vi(?:_webp)?/([^/?#]+)/(?:hq720|hqdefault|sddefault|maxresdefault)\\.',
+          resourceTypes: ['image'],
+        },
+      });
+    }
+
     return rules;
   }
 
@@ -639,6 +828,8 @@
     isEffective,
     shouldRedirect,
     getFilteredSearchUrl,
+    mergePrefAmbientOff,
+    getPruneSelectors,
     buildNetworkRules,
     buildCss,
   });
