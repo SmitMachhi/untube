@@ -1,46 +1,42 @@
-# UnhookNG
+# Unhook NG
 
-![Promo Tile: Unhook, Remove YouTube Distractions](https://github.com/TheArchons/unhookng/blob/main/screenshots/promo_tile.png?raw=true)
+A minimal, zero-dependency browser extension (MV3) that hides YouTube distractions with one master toggle and clear defaults.
 
-A browser extension that modifies YouTube to make it less distracting and addictive, including hiding recommended videos, shorts, homepage recommendations, and much more. Everything is editable through the popup menu. This fixes many issues from the original Unhook.
+## Architecture
 
-## Install
+- `rules.js` — single source of truth for all options, defaults, validation, effective-state rules, redirect paths, and CSS generation (pure, no DOM or storage access).
+- `unhook.js` — `document_start` content script that mounts a single `<style id="unhook-ng-styles">` tag and handles client-side redirects to Subscriptions.
+- `sync_rulesets.js` — background worker that seeds missing defaults on install and toggles the `redirectToSubscriptions` declarativeNetRequest ruleset only when its effective state changes.
+- `popup.html` / `popup.js` — popup UI rendered directly from `rules.js` with a master On/Off switch, parent/child disable states, error banner, and Reset defaults button.
 
-Chrome: https://chromewebstore.google.com/detail/unhook-ng/ebpdaohfgimfpokmmollfkcabmhkcpah
+## Default behavior
 
-Firefox: https://addons.mozilla.org/en-US/firefox/addon/unhook-ng/
+On first install, Unhook NG turns on with sensible defaults:
 
-The ZIP file is also available in the [Releases](https://github.com/TheArchons/unhookng/releases) tab.
+- **Enabled:** Hide Home Feed, Hide Recommended, Hide End Screen Cards, Hide Shorts, Hide Mixes, Hide Merch, Hide Event Tickets, Hide Explore, Hide More from YouTube.
+- **Disabled:** Redirect To Subscriptions, Video Sidebar, Live Chat, Playlist, Fundraiser, Comments, Profile Photos, Video Info, Buttons Bar, Channel, Description, Top Header, Notifications, Subscriptions.
 
-## Features
+Existing boolean settings from v1.6 are preserved verbatim on upgrade.
 
-- Hide Home Feed
-- Redirect To Subscriptions
-- Hide Video Sidebar
-- Hide Recommended
-- Hide Live Chat
-- Hide Playlist
-- Hide Fundraiser
-- Hide End Screen Cards
-- Hide Shorts
-- Hide Comments
-- Hide Profile Photos
-- Hide Mixes
-- Hide Merch
-- Hide Event Tickets
-- Hide Video Info
-- Hide Buttons Bar
-- Hide Channel
-- Hide Description
-- Hide Top Header
-- Hide Notifications
-- Hide Explore
-- Hide More from YouTube
-- Hide Subscriptions 
+## Load locally
 
-## Screenshots
+**Chrome / Brave / Edge:**
+1. Open `chrome://extensions` (or `brave://extensions`).
+2. Turn on **Developer mode**.
+3. Click **Load unpacked** and select this folder.
 
-![Screenshot of the Unhook Extension](https://github.com/TheArchons/unhookng/blob/main/screenshots/s2.png)
+**Firefox:**
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on...** and select `manifest.json`.
 
+## Packaging
 
-![Screenshot of the Unhook Extension](https://github.com/TheArchons/unhookng/blob/main/screenshots/s3.png)
+Run `sh release.sh` to build `unhook.zip` from an explicit file allow-list (requires `zip`).
+
+## Known limits
+
+- Supports desktop `https://www.youtube.com` only. Does not run on `m.youtube.com` or embedded YouTube iframes.
+- Only hides rendered DOM and redirects matching routes; it does not block YouTube from fetching feed data in the background.
+- Selectors rely on YouTube's public DOM structure and URL routes, which YouTube can change without notice.
+- Settings are stored locally in `storage.local` (no account, no server, no cross-device sync).
+- The `Hide Shorts` rule still includes two English text-based fallbacks (`title="Shorts"` and `tab-title="Shorts"`) alongside language-independent `/shorts/` `href` selectors.

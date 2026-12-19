@@ -1,44 +1,45 @@
 {
   "manifest_version": 3,
   "name": "Unhook NG",
-  "version": "1.6",
-
+  "version": "2.0.0",
   "description": "Hide YouTube related videos, shorts, comments, suggestions wall, homepage recommendations, trending, and other distractions.",
-
   "icons": {
-    "32": "icons/unhook.png"
+    "32": "icons/unhook.png",
+    "128": "icons/unhook_128.png"
   },
-
   "permissions": [
     "storage",
     "declarativeNetRequestWithHostAccess"
   ],
-
-  "host_permissions": ["*://www.youtube.com/*"],
-
+  "host_permissions": [
+    "*://www.youtube.com/*"
+  ],
   "action": {
-    "default_icon": "icons/unhook.png",
+    "default_icon": {
+      "32": "icons/unhook.png",
+      "128": "icons/unhook_128.png"
+    },
     "default_title": "Unhook NG",
     "default_popup": "popup.html"
   },
-
-  "declarative_net_request" : {
-    "rule_resources" : [{
-      "id": "redirectToSubscriptions",
-      "enabled": false,
-      "path": "redirect_to_subscriptions_ruleset.json"
-    }]
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "redirectToSubscriptions",
+        "enabled": false,
+        "path": "redirect_to_subscriptions_ruleset.json"
+      }
+    ]
   },
-
   "background": {
     "service_worker": "sync_rulesets.js",
-    "scripts": ["sync_rulesets.js"]
+    "scripts": ["rules.js", "sync_rulesets.js"]
   },
-
   "content_scripts": [
     {
       "matches": ["*://www.youtube.com/*"],
-      "js": ["unhook.js"]
+      "js": ["rules.js", "unhook.js"],
+      "run_at": "document_start"
     }
   ],
   "browser_specific_settings": {

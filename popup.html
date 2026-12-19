@@ -1,155 +1,186 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
+  <title>Unhook NG</title>
   <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
-      width: 240px;
-      padding: 12px;
+      width: 270px;
+      margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-size: 13px;
-      background: #1a1a1a;
-      color: #fff;
-      margin: 0;
+      background: #141414;
+      color: #f1f1f1;
     }
 
-    h3 {
-      margin: 0 0 10px 0;
-      font-size: 14px;
-      color: #ff4444;
-    }
-
-    label {
+    header {
       display: flex;
       align-items: center;
-      padding: 4px 0;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid #2a2a2a;
+      background: #1a1a1a;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: #ff4e45;
+      letter-spacing: 0.01em;
+    }
+
+    .master-toggle {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
       cursor: pointer;
     }
 
-    label:hover {
-      background: #333;
+    .master-toggle input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
     }
 
-    label.sub {
-      padding-left: 20px;
+    .switch {
+      width: 34px;
+      height: 18px;
+      border-radius: 999px;
+      background: #3a3a3a;
+      position: relative;
+      transition: background 120ms ease;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 120ms ease;
+    }
+
+    .master-toggle input:checked + .switch {
+      background: #ff4e45;
+    }
+
+    .master-toggle input:checked + .switch::after {
+      transform: translateX(16px);
+    }
+
+    .master-toggle input:focus-visible + .switch {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
+
+    .status {
+      margin: 8px 12px 0;
+      padding: 6px 8px;
+      border-radius: 4px;
+      background: #3d1616;
+      border: 1px solid #7f2929;
+      color: #ffd0d0;
       font-size: 12px;
-      color: #aaa;
+      line-height: 1.35;
     }
 
-    input[type="checkbox"] {
-      margin-right: 8px;
-      accent-color: #ff4444;
+    #options {
+      padding: 6px 8px;
+      max-height: 440px;
+      overflow-y: auto;
+    }
+
+    .option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .option:hover:not(.is-disabled) {
+      background: #242424;
+    }
+
+    .option.sub {
+      padding-left: 28px;
+      font-size: 12px;
+      color: #c2c2c2;
+    }
+
+    .option.is-disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .option input[type="checkbox"] {
+      margin: 0;
+      accent-color: #ff4e45;
+      cursor: inherit;
+    }
+
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      border-top: 1px solid #2a2a2a;
+      background: #1a1a1a;
+      font-size: 11px;
+      color: #8f8f8f;
+    }
+
+    #reset {
+      appearance: none;
+      border: 1px solid #3a3a3a;
+      border-radius: 4px;
+      background: #222;
+      color: #e2e2e2;
+      font: inherit;
+      font-size: 11px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+
+    #reset:hover {
+      background: #2f2f2f;
+      border-color: #555;
     }
   </style>
 </head>
 <body>
-  <h3>Unhook NG</h3>
-
-  <label>
-    <input type="checkbox" id="hideHomeFeed">
-    Hide Home Feed
-  </label>
-    <label class="sub">
-      <input type="checkbox" id="redirectToSubscriptions">
-      Redirect To Subscriptions
+  <header>
+    <h1>Unhook NG</h1>
+    <label class="master-toggle" title="Enable or pause all rules">
+      <input type="checkbox" id="enabled" aria-label="Enable Unhook NG">
+      <span class="switch" aria-hidden="true"></span>
     </label>
+  </header>
 
-  <label>
-    <input type="checkbox" id="hideVideoSidebar">
-    Hide Video Sidebar
-  </label>
-    <label class="sub">
-      <input type="checkbox" id="hideRecommended">
-      Hide Recommended
-    </label>
-    <label class="sub">
-      <input type="checkbox" id="hideLiveChat">
-      Hide Live Chat
-    </label>
-    <label class="sub">
-      <input type="checkbox" id="hidePlaylist">
-      Hide Playlist
-    </label>
-    <label class="sub">
-      <input type="checkbox" id="hideFundraiser">
-      Hide Fundraiser
-    </label>
+  <div id="status" class="status" role="alert" hidden></div>
+  <main id="options"></main>
 
-  <label>
-    <input type="checkbox" id="hideEndScreenCards">
-    Hide End Screen Cards
-  </label>
+  <footer>
+    <span>Desktop YouTube</span>
+    <button type="button" id="reset">Reset defaults</button>
+  </footer>
 
-  <label>
-    <input type="checkbox" id="hideShorts">
-    Hide Shorts
-  </label>
-
-  <label>
-    <input type="checkbox" id="hideComments">
-    Hide Comments
-  </label>
-    <label class="sub">
-      <input type="checkbox" id="hideProfilePhotos">
-      Hide Profile Photos
-    </label>
-
-  <label>
-    <input type="checkbox" id="hideMixes">
-    Hide Mixes
-  </label>
-
-  <label>
-    <input type="checkbox" id="hideMerch">
-    Hide Merch
-  </label>
-
-  <label>
-    <input type="checkbox" id="hideEventTickets">
-    Hide Event Tickets
-  </label>
-
-  <label>
-    <input type="checkbox" id="hideVideoInfo">
-    Hide Video Info
-  </label>
-    <label class="sub">
-      <input type="checkbox" id="hideButtonsBar">
-      Hide Buttons Bar
-    </label>
-    <label class="sub">
-      <input type="checkbox" id="hideChannel">
-      Hide Channel
-    </label>
-    <label class="sub">
-      <input type="checkbox" id="hideDescription">
-      Hide Description
-    </label>
-
-  <label>
-    <input type="checkbox" id="hideTopHeader">
-    Hide Top Header
-  </label>
-    <label class="sub">
-      <input type="checkbox" id="hideNotifications">
-      Hide Notifications
-    </label>
-
-  <label>
-    <input type="checkbox" id="hideExplore">
-    Hide Explore
-  </label>
-
-  <label>
-    <input type="checkbox" id="hideMoreFromYT">
-    Hide More from YouTube
-  </label>
-
-  <label>
-    <input type="checkbox" id="hideSubscriptions">
-    Hide Subscriptions
-  </label>
-
+  <script src="rules.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
