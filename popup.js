@@ -1,24 +1,68 @@
 /*
  * Untube — popup.js
  *
- * Data-driven popup UI generated directly from `Untube.OPTIONS`.
- * Validates every write against `Untube.isKnownKey`, keeps parent/child
- * controls consistent, and surfaces storage errors in `#status`.
+ * Fast, context-aware popup UI driven solely by `Untube` in `rules.js`.
+ * Shows only relevant switches for the current YouTube page by default,
+ * offers 3 one-click modes (Clean / Focus / Fastest), collapsible parent
+ * groups, and a calm paused state when turned off.
  */
 (() => {
   'use strict';
 
   const LOG_PREFIX = '[Untube]';
+  const PAGE_TAB_LABELS = Object.freeze({
+    home: 'Home',
+    watch: 'Video',
+    search: 'Search',
+    core: 'Basics',
+  });
+
+  function createChevronSvg(doc) {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = doc.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 10 10');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = doc.createElementNS(svgNS, 'path');
+    path.setAttribute('d', 'M3.5 2 L7 5 L3.5 8');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '1.5');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+    return svg;
+  }
 
   function createPopupController({ browserAPI, doc, rules }) {
     const masterCheckbox = doc.getElementById(rules.MASTER_KEY);
+    const activeCountEl = doc.getElementById('active-count');
+    const statusBanner = doc.getElementById('status');
+    const pausedView = doc.getElementById('paused-view');
+    const activeView = doc.getElementById('active-view');
+    const resumeButton = doc.getElementById('resume');
+    const presetsContainer = doc.getElementById('presets');
+    const tabsContainer = doc.getElementById('tabs');
     const optionsContainer = doc.getElementById('options');
     const resetButton = doc.getElementById('reset');
-    const statusBanner = doc.getElementById('status');
+    const versionEl = doc.getElementById('version');
 
-    const rowByKey = new Map();
     const optionByKey = new Map(rules.OPTIONS.map((opt) => [opt.key, opt]));
+    const childrenByParent = new Map();
+    for (const opt of rules.OPTIONS) {
+      if (!opt.parent) continue;
+      if (!childrenByParent.has(opt.parent)) {
+        childrenByParent.set(opt.parent, []);
+      }
+      childrenByParent.get(opt.parent).push(opt);
+    }
+
+    const presetBtnById = new Map();
+    const tabBtnById = new Map();
+    const expandedParents = new Set();
+
     let currentSettings = rules.normalizeSettings(null);
+    let currentTab = 'page';
+    let pageContext = 'core';
 
     function showError(message) {
       statusBanner.textContent = message;
@@ -30,9 +74,29 @@
       statusBanner.hidden = true;
     }
 
+    function countActiveOptions(settings) {
+      if (!settings[rules.MASTER_KEY]) return 0;
+      let count = 0;
+      for (const opt of rules.OPTIONS) {
+        if (rules.isEffective(settings, opt.key)) {
+          count++;
+        }
+      }
+      return count;
+    }
+
+    function isDefaultSettings(settings) {
+      for (const key of rules.getOptionKeys()) {
+        if (Boolean(settings[key]) !== Boolean(rules.DEFAULTS[key])) {
+          return false;
+        }
+      }
+      return true;
+    }
+
     function buildDisabledReason(settings, opt) {
       if (!settings[rules.MASTER_KEY]) {
-        return 'Paused because Untube is turned off.';
+        return 'Paused while Untube is off.';
       }
       if (!opt.parent) {
         return '';
@@ -40,7 +104,7 @@
       const parentOpt = optionByKey.get(opt.parent);
       const parentLabel = parentOpt ? parentOpt.label : opt.parent;
       if (opt.parentMode === 'requires' && !settings[opt.parent]) {
-        return `Requires "${parentLabel}" to be turned on.`;
+        return `Turn on "${parentLabel}" first.`;
       }
       if (opt.parentMode === 'subsumedBy' && settings[opt.parent]) {
         return `Already hidden by "${parentLabel}".`;
@@ -48,44 +112,215 @@
       return '';
     }
 
-    function renderOptionList() {
+    function buildPresets() {
       const fragment = doc.createDocumentFragment();
-      for (const opt of rules.OPTIONS) {
-        if (opt.section) {
-          const heading = doc.createElement('div');
-          heading.className = 'section-title';
-          heading.textContent = opt.section;
-          fragment.appendChild(heading);
+      for (const preset of rules.PRESETS) {
+        const btn = doc.createElement('button');
+        btn.type = 'button';
+        btn.className = 'preset-btn';
+        btn.dataset.preset = preset.id;
+        btn.title = preset.hint || '';
+        btn.textContent = preset.label;
+        btn.addEventListener('click', () => applySettingsPatch(preset.settings));
+        fragment.appendChild(btn);
+        presetBtnById.set(preset.id, btn);
+      }
+      presetsContainer.appendChild(fragment);
+    }
+
+    function buildTabs() {
+      const tabs = [
+        { id: 'page', label: PAGE_TAB_LABELS[pageContext] || 'Basics' },
+        { id: 'speed', label: 'Speed' },
+        { id: 'all', label: 'All' },
+      ];
+      tabsContainer.textContent = '';
+      tabBtnById.clear();
+
+      const fragment = doc.createDocumentFragment();
+      for (const tab of tabs) {
+        const btn = doc.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tab-btn';
+        btn.dataset.tab = tab.id;
+        btn.textContent = tab.label;
+        btn.addEventListener('click', () => {
+          if (currentTab === tab.id) return;
+          currentTab = tab.id;
+          renderTabs();
+          renderOptions();
+        });
+        fragment.appendChild(btn);
+        tabBtnById.set(tab.id, btn);
+      }
+      tabsContainer.appendChild(fragment);
+    }
+
+    function renderTabs() {
+      for (const [id, btn] of tabBtnById.entries()) {
+        const active = id === currentTab;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      }
+    }
+
+    function renderPresets() {
+      const matched = rules.matchPreset(currentSettings);
+      for (const [id, btn] of presetBtnById.entries()) {
+        const active = id === matched;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      }
+    }
+
+    function createSwitch(opt) {
+      const label = doc.createElement('label');
+      label.className = 'switch';
+      label.addEventListener('click', (e) => e.stopPropagation());
+
+      const input = doc.createElement('input');
+      input.type = 'checkbox';
+      input.id = opt.key;
+      input.checked = Boolean(currentSettings[opt.key]);
+      input.disabled = rules.isOptionDisabledInUi(currentSettings, opt);
+      input.setAttribute('aria-label', opt.label);
+
+      const track = doc.createElement('span');
+      track.className = 'track';
+      track.setAttribute('aria-hidden', 'true');
+
+      label.appendChild(input);
+      label.appendChild(track);
+      return label;
+    }
+
+    function createOptionRow(opt, isSub, visibleChildren) {
+      const disabled = rules.isOptionDisabledInUi(currentSettings, opt);
+      const row = doc.createElement('div');
+      row.className = isSub ? 'row is-sub' : 'row';
+      if (disabled) row.classList.add('is-disabled');
+      row.title = disabled ? buildDisabledReason(currentSettings, opt) : (opt.hint || '');
+
+      const main = doc.createElement('div');
+      main.className = 'row-main';
+
+      const hasChildren = !isSub && visibleChildren.length > 0;
+      if (hasChildren) {
+        row.classList.add('has-children');
+        const expanded = expandedParents.has(opt.key);
+        const expandBtn = doc.createElement('button');
+        expandBtn.type = 'button';
+        expandBtn.className = 'expand-btn';
+        expandBtn.setAttribute('aria-expanded', String(expanded));
+        expandBtn.setAttribute('aria-label', `Toggle ${opt.label} options`);
+        expandBtn.appendChild(createChevronSvg(doc));
+        main.appendChild(expandBtn);
+
+        const toggleExpand = () => {
+          if (expandedParents.has(opt.key)) {
+            expandedParents.delete(opt.key);
+          } else {
+            expandedParents.add(opt.key);
+          }
+          renderOptions();
+        };
+        main.addEventListener('click', toggleExpand);
+        expandBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleExpand();
+        });
+      } else {
+        main.addEventListener('click', () => {
+          const input = doc.getElementById(opt.key);
+          if (input && !input.disabled) {
+            input.click();
+          }
+        });
+      }
+
+      const text = doc.createElement('span');
+      text.className = 'row-label';
+      text.textContent = opt.label;
+      main.appendChild(text);
+
+      if (hasChildren) {
+        const activeChildren = visibleChildren.filter((c) => Boolean(currentSettings[c.key])).length;
+        const parentOn = Boolean(currentSettings[opt.key]);
+        const allSubsumed = visibleChildren.every((c) => c.parentMode === 'subsumedBy');
+        if (parentOn && allSubsumed) {
+          const badge = doc.createElement('span');
+          badge.className = 'child-count is-on';
+          badge.textContent = 'All';
+          main.appendChild(badge);
+        } else if (activeChildren > 0) {
+          const badge = doc.createElement('span');
+          badge.className = parentOn ? 'child-count is-on' : 'child-count';
+          badge.textContent = `${activeChildren}/${visibleChildren.length}`;
+          main.appendChild(badge);
+        }
+      }
+
+      row.appendChild(main);
+      row.appendChild(createSwitch(opt));
+      return row;
+    }
+
+    function renderOptions() {
+      const viewOpts = rules.getOptionsForView(currentTab, pageContext);
+      const visibleKeys = new Set(viewOpts.map((opt) => opt.key));
+      const fragment = doc.createDocumentFragment();
+
+      let sawTurboDivider = false;
+      let hasAnyParents = false;
+      for (const opt of viewOpts) {
+        // Render children only under their expanded parent row.
+        if (opt.parent && visibleKeys.has(opt.parent)) {
+          continue;
         }
 
-        const label = doc.createElement('label');
-        label.className = opt.parent ? 'option sub' : 'option';
+        if (currentTab === 'speed' && opt.section === 'Turbo' && !sawTurboDivider) {
+          sawTurboDivider = true;
+          const div = doc.createElement('div');
+          div.className = 'group-divider';
+          div.textContent = 'Extra speed';
+          fragment.appendChild(div);
+        }
 
-        const checkbox = doc.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.id = opt.key;
+        const allChildren = childrenByParent.get(opt.key) || [];
+        const visibleChildren = allChildren.filter((c) => visibleKeys.has(c.key));
+        if (visibleChildren.length > 0) hasAnyParents = true;
+        fragment.appendChild(createOptionRow(opt, false, visibleChildren));
 
-        const text = doc.createElement('span');
-        text.textContent = opt.label;
-
-        label.appendChild(checkbox);
-        label.appendChild(text);
-        fragment.appendChild(label);
-        rowByKey.set(opt.key, { label, checkbox, opt });
+        if (visibleChildren.length > 0 && expandedParents.has(opt.key)) {
+          for (const child of visibleChildren) {
+            fragment.appendChild(createOptionRow(child, true, []));
+          }
+        }
       }
+
+      optionsContainer.classList.toggle('has-parents', hasAnyParents);
+      optionsContainer.textContent = '';
       optionsContainer.appendChild(fragment);
     }
 
     function renderState(settings) {
       currentSettings = settings;
-      masterCheckbox.checked = Boolean(settings[rules.MASTER_KEY]);
+      const enabled = Boolean(settings[rules.MASTER_KEY]);
 
-      for (const { label, checkbox, opt } of rowByKey.values()) {
-        checkbox.checked = Boolean(settings[opt.key]);
-        const disabled = rules.isOptionDisabledInUi(settings, opt);
-        checkbox.disabled = disabled;
-        label.classList.toggle('is-disabled', disabled);
-        label.title = disabled ? buildDisabledReason(settings, opt) : (opt.hint || '');
+      masterCheckbox.checked = enabled;
+      pausedView.hidden = enabled;
+      activeView.hidden = !enabled;
+
+      const activeCount = countActiveOptions(settings);
+      activeCountEl.textContent = enabled ? `${activeCount} on` : 'Off';
+      activeCountEl.classList.toggle('is-paused', !enabled);
+
+      resetButton.disabled = isDefaultSettings(settings);
+
+      renderPresets();
+      renderTabs();
+      if (enabled) {
+        renderOptions();
       }
     }
 
@@ -100,7 +335,21 @@
       }
     }
 
-    async function handleToggleChange(event) {
+    async function applySettingsPatch(patch) {
+      const nextSettings = rules.normalizeSettings({ ...currentSettings, ...patch });
+      renderState(nextSettings);
+
+      try {
+        await browserAPI.storage.local.set(patch);
+        clearError();
+      } catch (err) {
+        console.error(`${LOG_PREFIX} Failed to save settings:`, err);
+        showError('Could not save settings.');
+        await loadSettings();
+      }
+    }
+
+    function handleToggleChange(event) {
       const target = event.target;
       if (!target || target.type !== 'checkbox') return;
 
@@ -110,43 +359,51 @@
         return;
       }
 
-      const nextSettings = { ...currentSettings, [key]: Boolean(target.checked) };
-      renderState(nextSettings);
+      applySettingsPatch({ [key]: Boolean(target.checked) });
+    }
 
+    async function detectActiveTabContext() {
       try {
-        await browserAPI.storage.local.set({ [key]: nextSettings[key] });
-        clearError();
-      } catch (err) {
-        console.error(`${LOG_PREFIX} Failed to save "${key}":`, err);
-        showError(`Could not save "${key}".`);
-        await loadSettings();
+        if (!browserAPI.tabs || typeof browserAPI.tabs.query !== 'function') return;
+        const tabs = await browserAPI.tabs.query({ active: true, currentWindow: true });
+        const url = tabs && tabs[0] && tabs[0].url;
+        if (typeof url === 'string' && url.length > 0) {
+          pageContext = rules.detectPageContext(url);
+        }
+      } catch (_err) {
+        pageContext = 'core';
       }
     }
 
-    async function handleReset() {
-      const defaults = { ...rules.DEFAULTS };
+    async function start() {
       try {
-        await browserAPI.storage.local.set(defaults);
-        clearError();
-        renderState(defaults);
-      } catch (err) {
-        console.error(`${LOG_PREFIX} Failed to reset defaults:`, err);
-        showError('Could not reset settings to defaults.');
+        const manifest = browserAPI.runtime && browserAPI.runtime.getManifest
+          ? browserAPI.runtime.getManifest()
+          : null;
+        if (manifest && manifest.version && versionEl) {
+          versionEl.textContent = `v${manifest.version}`;
+        }
+      } catch (_err) {
+        // Keep static fallback text.
       }
-    }
 
-    function start() {
-      renderOptionList();
-      loadSettings();
+      buildPresets();
+      buildTabs();
+      renderState(currentSettings);
 
       doc.addEventListener('change', handleToggleChange);
-      resetButton.addEventListener('click', handleReset);
+      resumeButton.addEventListener('click', () => applySettingsPatch({ [rules.MASTER_KEY]: true }));
+      resetButton.addEventListener('click', () => applySettingsPatch({ ...rules.DEFAULTS }));
 
       browserAPI.storage.onChanged.addListener((_changes, areaName) => {
         if (areaName === 'local') {
           loadSettings();
         }
       });
+
+      await detectActiveTabContext();
+      buildTabs();
+      await loadSettings();
     }
 
     return { start };

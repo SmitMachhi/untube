@@ -29,7 +29,8 @@
     {
       key: 'hideHomeFeed',
       section: 'Distractions',
-      label: 'Hide Home Feed',
+      label: 'Home feed',
+      pages: ['home', 'core'],
       defaultValue: true,
       paths: ['/'],
       css: [
@@ -41,7 +42,8 @@
     },
     {
       key: 'redirectToSubscriptions',
-      label: 'Redirect To Subscriptions',
+      label: 'Go to Subscriptions instead',
+      pages: ['home', 'core'],
       parent: 'hideHomeFeed',
       parentMode: 'requires',
       defaultValue: false,
@@ -49,7 +51,8 @@
     },
     {
       key: 'hideCategoryChips',
-      label: 'Hide Category Chips',
+      label: 'Topic pills',
+      pages: ['home', 'search', 'core'],
       defaultValue: true,
       hint: 'Hides topic chip bars (+ Custom feed, All, Podcasts, Related chips).',
       css: [
@@ -60,7 +63,8 @@
     },
     {
       key: 'hideAskAI',
-      label: 'Hide Ask YouTube & AI',
+      label: 'Ask YouTube & AI',
+      pages: ['home', 'watch', 'search', 'core'],
       defaultValue: true,
       hint: 'Hides Ask YouTube buttons, description Ask cards, YouChat panel, and blocks YouChat API calls.',
       css: [
@@ -76,13 +80,15 @@
     },
     {
       key: 'hideVideoSidebar',
-      label: 'Hide Video Sidebar',
+      label: 'Video sidebar',
+      pages: ['watch', 'core'],
       defaultValue: false,
       css: 'ytd-watch-flexy #secondary' + HEAVY_HIDE,
     },
     {
       key: 'hideRecommended',
-      label: 'Hide Recommended',
+      label: 'Up next videos',
+      pages: ['watch', 'core'],
       parent: 'hideVideoSidebar',
       parentMode: 'subsumedBy',
       defaultValue: true,
@@ -93,7 +99,8 @@
     },
     {
       key: 'hideLiveChat',
-      label: 'Hide Live Chat',
+      label: 'Live chat',
+      pages: ['watch'],
       parent: 'hideVideoSidebar',
       parentMode: 'subsumedBy',
       defaultValue: false,
@@ -102,7 +109,8 @@
     },
     {
       key: 'hidePlaylist',
-      label: 'Hide Playlist',
+      label: 'Playlist panel',
+      pages: ['watch'],
       parent: 'hideVideoSidebar',
       parentMode: 'subsumedBy',
       defaultValue: false,
@@ -110,7 +118,8 @@
     },
     {
       key: 'hideFundraiser',
-      label: 'Hide Fundraiser',
+      label: 'Fundraiser',
+      pages: ['watch'],
       parent: 'hideVideoSidebar',
       parentMode: 'subsumedBy',
       defaultValue: false,
@@ -118,7 +127,8 @@
     },
     {
       key: 'hideEndScreenCards',
-      label: 'Hide End Screen Cards',
+      label: 'End screen cards',
+      pages: ['watch'],
       defaultValue: true,
       css: [
         '.ytp-ce-element',
@@ -130,7 +140,8 @@
     },
     {
       key: 'hideShorts',
-      label: 'Hide Shorts',
+      label: 'Shorts',
+      pages: ['home', 'search', 'core'],
       defaultValue: true,
       hint: 'Hides Shorts UI and blocks Shorts reel API requests.',
       css: [
@@ -154,7 +165,8 @@
     },
     {
       key: 'hideComments',
-      label: 'Hide Comments',
+      label: 'Comments',
+      pages: ['watch', 'core'],
       defaultValue: false,
       css: [
         'ytd-watch-flexy ytd-comments#comments',
@@ -163,7 +175,8 @@
     },
     {
       key: 'hideProfilePhotos',
-      label: 'Hide Profile Photos',
+      label: 'Comment photos',
+      pages: ['watch', 'core'],
       parent: 'hideComments',
       parentMode: 'subsumedBy',
       defaultValue: false,
@@ -171,7 +184,8 @@
     },
     {
       key: 'hideMixes',
-      label: 'Hide Mixes',
+      label: 'Mix playlists',
+      pages: ['home', 'search'],
       defaultValue: true,
       css: [
         'yt-lockup-view-model:has(a[href*="list=RD"])',
@@ -183,25 +197,29 @@
     },
     {
       key: 'hideMerch',
-      label: 'Hide Merch',
+      label: 'Merch shelf',
+      pages: ['watch'],
       defaultValue: true,
       css: 'ytd-merch-shelf-renderer, ytd-product-details-renderer { display: none !important; }',
     },
     {
       key: 'hideEventTickets',
-      label: 'Hide Event Tickets',
+      label: 'Event tickets',
+      pages: ['watch'],
       defaultValue: true,
       css: 'ytd-ticket-shelf-renderer { display: none !important; }',
     },
     {
       key: 'hideVideoInfo',
-      label: 'Hide Video Info',
+      label: 'Title & description',
+      pages: ['watch'],
       defaultValue: false,
       css: 'ytd-watch-flexy ytd-watch-metadata { display: none !important; }',
     },
     {
       key: 'hideButtonsBar',
-      label: 'Hide Buttons Bar',
+      label: 'Like & share buttons',
+      pages: ['watch'],
       parent: 'hideVideoInfo',
       parentMode: 'subsumedBy',
       defaultValue: false,
@@ -209,7 +227,8 @@
     },
     {
       key: 'hideChannel',
-      label: 'Hide Channel',
+      label: 'Channel row',
+      pages: ['watch'],
       parent: 'hideVideoInfo',
       parentMode: 'subsumedBy',
       defaultValue: false,
@@ -217,7 +236,8 @@
     },
     {
       key: 'hideDescription',
-      label: 'Hide Description',
+      label: 'Description box',
+      pages: ['watch'],
       parent: 'hideVideoInfo',
       parentMode: 'subsumedBy',
       defaultValue: false,
@@ -225,13 +245,15 @@
     },
     {
       key: 'hideTopHeader',
-      label: 'Hide Top Header',
+      label: 'Top bar',
+      pages: ['home', 'search'],
       defaultValue: false,
       css: '#masthead-container, #frosted-glass { display: none !important; } ytd-app { --ytd-masthead-height: 0px !important; }',
     },
     {
       key: 'hideNotifications',
-      label: 'Hide Notifications',
+      label: 'Notification bell',
+      pages: ['home', 'search'],
       parent: 'hideTopHeader',
       parentMode: 'subsumedBy',
       defaultValue: false,
@@ -240,7 +262,8 @@
     },
     {
       key: 'hideCreateButton',
-      label: 'Hide Create Button',
+      label: 'Create button',
+      pages: ['home', 'search'],
       parent: 'hideTopHeader',
       parentMode: 'subsumedBy',
       defaultValue: true,
@@ -252,7 +275,8 @@
     },
     {
       key: 'hideVoiceSearch',
-      label: 'Hide Voice Search',
+      label: 'Voice mic',
+      pages: ['home', 'search'],
       parent: 'hideTopHeader',
       parentMode: 'subsumedBy',
       defaultValue: true,
@@ -261,19 +285,22 @@
     },
     {
       key: 'hideExplore',
-      label: 'Hide Explore',
+      label: 'Explore menu',
+      pages: ['home'],
       defaultValue: true,
       css: 'ytd-guide-section-renderer:has(a[href="/gaming"], a[href="/feed/trending"], a[href="/feed/podcasts"], a[href="/feed/shopping"], a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"]) { display: none !important; }',
     },
     {
       key: 'hideMoreFromYT',
-      label: 'Hide More from YouTube',
+      label: 'More from YouTube',
+      pages: ['home'],
       defaultValue: true,
       css: 'ytd-guide-section-renderer:has(a[href="/premium"], a[href^="https://music.youtube.com"], a[href^="https://www.youtubekids.com"], a[href^="https://studio.youtube.com"]) { display: none !important; }',
     },
     {
       key: 'hideSubscriptions',
-      label: 'Hide Subscriptions',
+      label: 'Subscriptions',
+      pages: ['core'],
       defaultValue: false,
       css: [
         'ytd-guide-entry-renderer:has(a[href="/feed/subscriptions"])',
@@ -291,42 +318,42 @@
     {
       key: 'blockTelemetry',
       section: 'Performance',
-      label: 'Block Telemetry & Beacons',
+      label: 'Block tracking',
       defaultValue: true,
       hint: 'Blocks YouTube logging/QoE beacons while preserving watch history.',
       css: '',
     },
     {
       key: 'hideSkeletons',
-      label: 'Hide Skeletons & Ghosts',
+      label: 'No loading ghosts',
       defaultValue: true,
       hint: 'Hides loading skeleton placeholders and ghost grids.',
       css: '#home-page-skeleton, #watch-page-skeleton, .watch-skeleton, ytd-ghost-grid-renderer { display: none !important; }',
     },
     {
       key: 'disableAmbientMode',
-      label: 'Disable Ambient Mode (GPU)',
+      label: 'No glow behind video',
       defaultValue: true,
       hint: 'Stops the animated blur canvas behind the video player.',
       css: '#cinematics, #cinematics-container, ytd-watch-flexy #cinematics { display: none !important; content-visibility: hidden !important; }',
     },
     {
       key: 'disableHoverPreviews',
-      label: 'Disable Hover Video Previews',
+      label: 'No hover video previews',
       defaultValue: true,
       hint: 'Stops hover preview players and blocks animated WebP preview downloads.',
       css: 'ytd-video-preview, #video-preview, #mouseover-overlay, #hover-overlays { display: none !important; pointer-events: none !important; }',
     },
     {
       key: 'pruneDom',
-      label: 'Prune Hidden DOM & SPA Leak',
+      label: 'Clean up memory',
       defaultValue: true,
       hint: 'Removes hidden heavy sections (related, comments, skeletons) and cleans inactive SPA pages to cut RAM.',
       css: '',
     },
     {
       key: 'releaseIdleIdb',
-      label: 'Free Background Tab Memory',
+      label: 'Sleep background tabs',
       defaultValue: true,
       hint: 'Closes idle IndexedDB locks after 15s in background tabs so Chrome/Brave can freeze them.',
       css: '',
@@ -334,56 +361,56 @@
     {
       key: 'blockFonts',
       section: 'Turbo',
-      label: 'Block Google Fonts',
+      label: 'Use system fonts',
       defaultValue: false,
       hint: 'Uses system fonts (-330 to -430 KB, -8 MB RAM). Keeps all YouTube icons intact.',
       css: '',
     },
     {
       key: 'blockPlayerExtras',
-      label: 'Block Cast & Extra Player JS',
+      label: 'Skip Cast & miniplayer',
       defaultValue: false,
       hint: 'Blocks Cast, remote, offline, miniplayer, endscreen & Lottie scripts (-230 to -300 KB). Disables Chromecast & miniplayer.',
       css: '',
     },
     {
       key: 'lowResThumbnails',
-      label: 'Lightweight Thumbnails (320p)',
+      label: 'Smaller thumbnails',
       defaultValue: false,
       hint: 'Rewrites high-res thumbnails to mqdefault.jpg (-90 to -180 KB per page).',
       css: '',
     },
     {
       key: 'capQuality720p',
-      label: 'Cap Video Quality at 720p',
+      label: 'Cap quality at 720p',
       defaultValue: false,
       hint: 'Sets YouTube default player quality to 720p at startup (3-5x less video data than 4K).',
       css: '',
     },
     {
       key: 'blockAv1',
-      label: 'Block AV1 Codec (Use VP9)',
+      label: 'Simpler video codec',
       defaultValue: false,
       hint: 'Forces VP9 instead of AV1 for lower CPU/battery on laptops without AV1 hardware decode. Keeps 4K.',
       css: '',
     },
     {
       key: 'disableAnimations',
-      label: 'Disable UI Animations',
+      label: 'Instant menus',
       defaultValue: false,
       hint: 'Sets non-player UI transitions & animations to 0s without touching will-change.',
       css: 'ytd-app *:not(#movie_player):not(#movie_player *), tp-yt-paper-dialog, tp-yt-iron-dropdown { animation-duration: 0s !important; transition-duration: 0s !important; }',
     },
     {
       key: 'hideAvatars',
-      label: 'Block Channel Avatars',
+      label: 'Hide channel photos',
       defaultValue: false,
       hint: 'Blocks yt3.ggpht.com avatar images (-30 to -91 KB, -10 to -20 requests per page).',
       css: '#avatar-link, #avatar, #author-thumbnail, yt-avatar-shape { display: none !important; }',
     },
     {
       key: 'searchVideosOnly',
-      label: 'Search: Videos Only',
+      label: 'Videos only in search',
       defaultValue: false,
       hint: 'Applies YouTube server-side video filter (&sp=EgIQAQ==); hides channels and playlists in search.',
       css: '',
@@ -414,6 +441,116 @@
     defaults[opt.key] = opt.defaultValue;
   }
   const DEFAULTS = Object.freeze(defaults);
+
+  // Track which top-level section each option belongs to (Performance / Turbo / Distractions).
+  const GROUP_BY_KEY = new Map();
+  let currentSection = 'Distractions';
+  for (const opt of OPTIONS) {
+    if (opt.section) {
+      currentSection = opt.section;
+    }
+    GROUP_BY_KEY.set(opt.key, currentSection);
+  }
+
+  const PRESETS = Object.freeze([
+    Object.freeze({
+      id: 'clean',
+      label: 'Clean',
+      hint: 'Balanced defaults: hides distractions, keeps HD, fonts & comments.',
+      settings: Object.freeze({ ...DEFAULTS }),
+    }),
+    Object.freeze({
+      id: 'focus',
+      label: 'Focus',
+      hint: 'Video only: also hides sidebar, comments, title bar & bell.',
+      settings: Object.freeze({
+        ...DEFAULTS,
+        hideVideoSidebar: true,
+        hideComments: true,
+        hideVideoInfo: true,
+        hideNotifications: true,
+        hideSubscriptions: true,
+      }),
+    }),
+    Object.freeze({
+      id: 'fastest',
+      label: 'Fastest',
+      hint: 'Turns on speed switches (keeps channels & playlists in search).',
+      settings: Object.freeze({
+        ...DEFAULTS,
+        blockFonts: true,
+        blockPlayerExtras: true,
+        lowResThumbnails: true,
+        capQuality720p: true,
+        disableAnimations: true,
+        hideAvatars: true,
+      }),
+    }),
+  ]);
+
+  function matchPreset(settings) {
+    if (!settings || !settings[MASTER_KEY]) {
+      return null;
+    }
+    const keys = getOptionKeys();
+    for (const preset of PRESETS) {
+      let allMatch = true;
+      for (const key of keys) {
+        if (Boolean(settings[key]) !== Boolean(preset.settings[key])) {
+          allMatch = false;
+          break;
+        }
+      }
+      if (allMatch) {
+        return preset.id;
+      }
+    }
+    return null;
+  }
+
+  function detectPageContext(urlString) {
+    if (typeof urlString !== 'string' || urlString.length === 0) {
+      return 'core';
+    }
+    let parsed;
+    try {
+      parsed = new URL(urlString);
+    } catch (_err) {
+      return 'core';
+    }
+    if (parsed.origin !== 'https://www.youtube.com') {
+      return 'core';
+    }
+    const path = normalizePathname(parsed.pathname);
+    if (path === '/') return 'home';
+    if (path === '/watch') return 'watch';
+    if (path === '/results') return 'search';
+    return 'core';
+  }
+
+  function getOptionGroup(key) {
+    return GROUP_BY_KEY.get(key) || 'Distractions';
+  }
+
+  function getOptionsForView(view, context) {
+    if (view === 'speed') {
+      return OPTIONS.filter((opt) => {
+        const g = getOptionGroup(opt.key);
+        return g === 'Performance' || g === 'Turbo';
+      });
+    }
+    if (view === 'all') {
+      return OPTIONS.filter((opt) => getOptionGroup(opt.key) === 'Distractions');
+    }
+    // Contextual "page" view: only Distractions relevant to the current YouTube page.
+    const ctx = context || 'core';
+    return OPTIONS.filter(
+      (opt) =>
+        getOptionGroup(opt.key) === 'Distractions' &&
+        Array.isArray(opt.pages) &&
+        opt.pages.includes(ctx)
+    );
+  }
 
   function getBrowserApi(root) {
     const api = root && (root.browser || root.chrome);
@@ -871,8 +1008,13 @@
     NETWORK_OPTION_KEYS,
     OPTIONS: Object.freeze(OPTIONS),
     DEFAULTS,
+    PRESETS,
     getBrowserApi,
     getOptionKeys,
+    getOptionGroup,
+    matchPreset,
+    detectPageContext,
+    getOptionsForView,
     isKnownKey,
     normalizePathname,
     normalizeSettings,

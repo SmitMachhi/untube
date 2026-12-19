@@ -5,7 +5,44 @@
   <title>Untube</title>
   <style>
     :root {
-      color-scheme: dark;
+      color-scheme: dark light;
+      --booth: #0e0f10;
+      --deck: #151719;
+      --well: #0a0b0c;
+      --hover: rgba(255, 255, 255, 0.045);
+      --hairline: rgba(255, 255, 255, 0.075);
+      --hairline-strong: rgba(255, 255, 255, 0.14);
+      --ink: #eceef0;
+      --ink-2: #9ba2aa;
+      --ink-3: #646b73;
+      --tally: #e5483f;
+      --tally-soft: rgba(229, 72, 63, 0.14);
+      --switch-off: #2a2e33;
+      --thumb: #f5f6f7;
+      --danger-bg: rgba(229, 72, 63, 0.14);
+      --danger-border: rgba(229, 72, 63, 0.35);
+      --danger-ink: #ffb5b0;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --booth: #f6f6f7;
+        --deck: #ffffff;
+        --well: #ebedf0;
+        --hover: rgba(0, 0, 0, 0.04);
+        --hairline: rgba(0, 0, 0, 0.08);
+        --hairline-strong: rgba(0, 0, 0, 0.16);
+        --ink: #121417;
+        --ink-2: #555c65;
+        --ink-3: #848c96;
+        --tally: #d9382e;
+        --tally-soft: rgba(217, 56, 46, 0.12);
+        --switch-off: #c8cdd4;
+        --thumb: #ffffff;
+        --danger-bg: rgba(217, 56, 46, 0.1);
+        --danger-border: rgba(217, 56, 46, 0.3);
+        --danger-ink: #a6221a;
+      }
     }
 
     * {
@@ -13,188 +50,494 @@
     }
 
     body {
-      width: 270px;
+      width: 312px;
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
       font-size: 13px;
-      background: #141414;
-      color: #f1f1f1;
+      line-height: 1.3;
+      background: var(--booth);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    [hidden] {
+      display: none !important;
     }
 
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 12px 14px;
-      border-bottom: 1px solid #2a2a2a;
-      background: #1a1a1a;
+      height: 44px;
+      padding: 0 12px;
+      background: var(--deck);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
     }
 
     h1 {
       margin: 0;
       font-size: 14px;
       font-weight: 600;
-      color: #ff4e45;
-      letter-spacing: 0.01em;
+      letter-spacing: -0.01em;
+      color: var(--ink);
     }
 
-    .master-toggle {
+    .count-pill {
+      font-size: 11px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-2);
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--well);
+      border: 1px solid var(--hairline);
+    }
+
+    .count-pill.is-paused {
+      color: var(--ink-3);
+    }
+
+    /* Hardware pill switch */
+    .switch {
       position: relative;
       display: inline-flex;
       align-items: center;
+      flex-shrink: 0;
       cursor: pointer;
     }
 
-    .master-toggle input {
+    .switch input {
       position: absolute;
       opacity: 0;
       width: 0;
       height: 0;
+      margin: 0;
     }
 
-    .switch {
-      width: 34px;
-      height: 18px;
-      border-radius: 999px;
-      background: #3a3a3a;
+    .track {
       position: relative;
-      transition: background 120ms ease;
+      width: 28px;
+      height: 16px;
+      border-radius: 999px;
+      background: var(--switch-off);
+      transition: background 90ms ease;
     }
 
-    .switch::after {
+    .track::after {
       content: "";
       position: absolute;
       top: 2px;
       left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--thumb);
+      transition: transform 90ms ease;
+    }
+
+    .switch input:checked + .track {
+      background: var(--tally);
+    }
+
+    .switch input:checked + .track::after {
+      transform: translateX(12px);
+    }
+
+    .switch input:focus-visible + .track {
+      outline: 2px solid var(--tally);
+      outline-offset: 2px;
+    }
+
+    .switch-lg .track {
+      width: 32px;
+      height: 18px;
+    }
+
+    .switch-lg .track::after {
       width: 14px;
       height: 14px;
-      border-radius: 50%;
-      background: #fff;
-      transition: transform 120ms ease;
     }
 
-    .master-toggle input:checked + .switch {
-      background: #ff4e45;
-    }
-
-    .master-toggle input:checked + .switch::after {
-      transform: translateX(16px);
-    }
-
-    .master-toggle input:focus-visible + .switch {
-      outline: 2px solid #fff;
-      outline-offset: 2px;
+    .switch-lg input:checked + .track::after {
+      transform: translateX(14px);
     }
 
     .status {
       margin: 8px 12px 0;
-      padding: 6px 8px;
-      border-radius: 4px;
-      background: #3d1616;
-      border: 1px solid #7f2929;
-      color: #ffd0d0;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-ink);
       font-size: 12px;
-      line-height: 1.35;
     }
 
-    #options {
-      padding: 6px 8px;
-      max-height: 440px;
-      overflow-y: auto;
+    /* Paused view */
+    #paused-view {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px 20px;
+      gap: 6px;
     }
 
-    .section-title {
-      margin: 8px 6px 4px;
-      padding-top: 8px;
-      border-top: 1px solid #262626;
-      font-size: 11px;
+    .paused-title {
+      margin: 0;
+      font-size: 14px;
       font-weight: 600;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: #8f8f8f;
+      color: var(--ink);
     }
 
-    .section-title:first-child {
-      margin-top: 2px;
-      padding-top: 2px;
-      border-top: none;
+    .paused-copy {
+      margin: 0 0 10px;
+      font-size: 12px;
+      color: var(--ink-2);
     }
 
-    .option {
+    #resume {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: var(--tally);
+      color: #ffffff;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 14px;
+      cursor: pointer;
+    }
+
+    #resume:hover {
+      filter: brightness(1.06);
+    }
+
+    #resume:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    /* Mode preset segmented strip */
+    .presets-wrap {
+      padding: 10px 12px 8px;
+    }
+
+    #presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      padding: 3px;
+      border-radius: 8px;
+      background: var(--well);
+      border: 1px solid var(--hairline);
+    }
+
+    .preset-btn {
+      appearance: none;
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 5px 6px;
-      border-radius: 4px;
+      justify-content: center;
+      gap: 5px;
+      height: 26px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
       cursor: pointer;
+    }
+
+    .preset-btn:hover:not(.is-active) {
+      color: var(--ink);
+    }
+
+    .preset-btn.is-active {
+      background: var(--deck);
+      border-color: var(--hairline-strong);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .preset-btn.is-active::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--tally);
+    }
+
+    .preset-btn:focus-visible {
+      outline: 2px solid var(--tally);
+      outline-offset: 1px;
+    }
+
+    /* 3-deck tabs */
+    #tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 0 12px;
+      border-bottom: 1px solid var(--hairline);
+      gap: 4px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 30px;
+      border: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      background: transparent;
+      color: var(--ink-3);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      color: var(--ink-2);
+    }
+
+    .tab-btn.is-active {
+      color: var(--ink);
+      border-bottom-color: var(--tally);
+      font-weight: 600;
+    }
+
+    .tab-btn:focus-visible {
+      outline: 2px solid var(--tally);
+      outline-offset: -2px;
+      border-radius: 4px 4px 0 0;
+    }
+
+    /* Options list */
+    #options {
+      padding: 6px 8px;
+      max-height: 368px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--hairline-strong) transparent;
+    }
+
+    .group-divider {
+      margin: 8px 6px 4px;
+      padding-top: 8px;
+      border-top: 1px solid var(--hairline);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-3);
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 32px;
+      padding: 4px 8px;
+      border-radius: 6px;
       user-select: none;
     }
 
-    .option:hover:not(.is-disabled) {
-      background: #242424;
+    .row:hover:not(.is-disabled) {
+      background: var(--hover);
     }
 
-    .option.sub {
-      padding-left: 28px;
+    .row.is-sub {
+      min-height: 28px;
+      padding: 3px 8px 3px 26px;
+      color: var(--ink-2);
       font-size: 12px;
-      color: #c2c2c2;
     }
 
-    .option.is-disabled {
+    .row.is-disabled {
       opacity: 0.42;
+    }
+
+    .row.is-disabled .switch {
       cursor: not-allowed;
     }
 
-    .option input[type="checkbox"] {
-      margin: 0;
-      accent-color: #ff4e45;
-      cursor: inherit;
+    .row-main {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    #options.has-parents .row:not(.is-sub):not(.has-children) .row-main {
+      padding-left: 22px;
+    }
+
+    .row-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .expand-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      padding: 0;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--ink-3);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .expand-btn:hover {
+      color: var(--ink);
+    }
+
+    .expand-btn svg {
+      width: 10px;
+      height: 10px;
+    }
+
+    .expand-btn[aria-expanded="true"] svg {
+      transform: rotate(90deg);
+    }
+
+    .expand-btn:focus-visible {
+      outline: 2px solid var(--tally);
+      outline-offset: 1px;
+    }
+
+    .child-count {
+      font-size: 10px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-3);
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: var(--well);
+      border: 1px solid var(--hairline);
+      flex-shrink: 0;
+    }
+
+    .child-count.is-on {
+      color: var(--tally);
+      background: var(--tally-soft);
+      border-color: transparent;
     }
 
     footer {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 14px;
-      border-top: 1px solid #2a2a2a;
-      background: #1a1a1a;
+      height: 36px;
+      padding: 0 12px;
+      background: var(--deck);
+      border-top: 1px solid var(--hairline);
       font-size: 11px;
-      color: #8f8f8f;
+      color: var(--ink-3);
+    }
+
+    #version {
+      font-variant-numeric: tabular-nums;
     }
 
     #reset {
       appearance: none;
-      border: 1px solid #3a3a3a;
-      border-radius: 4px;
-      background: #222;
-      color: #e2e2e2;
+      border: 1px solid var(--hairline);
+      border-radius: 5px;
+      background: transparent;
+      color: var(--ink-2);
       font: inherit;
       font-size: 11px;
-      padding: 4px 8px;
+      font-weight: 500;
+      padding: 3px 8px;
       cursor: pointer;
     }
 
-    #reset:hover {
-      background: #2f2f2f;
-      border-color: #555;
+    #reset:hover:not(:disabled) {
+      background: var(--hover);
+      border-color: var(--hairline-strong);
+      color: var(--ink);
+    }
+
+    #reset:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    #reset:focus-visible {
+      outline: 2px solid var(--tally);
+      outline-offset: 1px;
     }
   </style>
 </head>
 <body>
   <header>
-    <h1>Untube</h1>
-    <label class="master-toggle" title="Enable or pause all rules">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 128 128" aria-hidden="true">
+        <defs>
+          <mask id="untube-cut">
+            <rect width="128" height="128" fill="#fff"/>
+            <line x1="22" y1="106" x2="106" y2="22" stroke="#000" stroke-width="14" stroke-linecap="round"/>
+          </mask>
+        </defs>
+        <rect x="4" y="4" width="120" height="120" rx="28" fill="#141618" stroke="rgba(255,255,255,0.14)" stroke-width="3"/>
+        <path d="M46 36 L92 64 L46 92 Z" fill="#e5483f" mask="url(#untube-cut)" stroke="#e5483f" stroke-width="5" stroke-linejoin="round"/>
+      </svg>
+      <h1>Untube</h1>
+      <span id="active-count" class="count-pill">0 on</span>
+    </div>
+    <label class="switch switch-lg" title="Turn Untube on or off">
       <input type="checkbox" id="enabled" aria-label="Enable Untube">
-      <span class="switch" aria-hidden="true"></span>
+      <span class="track" aria-hidden="true"></span>
     </label>
   </header>
 
   <div id="status" class="status" role="alert" hidden></div>
-  <main id="options"></main>
+
+  <section id="paused-view" hidden>
+    <p class="paused-title">Untube is paused</p>
+    <p class="paused-copy">YouTube is running untouched.</p>
+    <button type="button" id="resume">Turn on</button>
+  </section>
+
+  <div id="active-view">
+    <div class="presets-wrap">
+      <div id="presets" role="group" aria-label="Quick modes"></div>
+    </div>
+
+    <nav id="tabs" aria-label="Control groups"></nav>
+    <main id="options"></main>
+  </div>
 
   <footer>
-    <span>Desktop YouTube</span>
-    <button type="button" id="reset">Reset defaults</button>
+    <span id="version">v1.0.0</span>
+    <button type="button" id="reset">Reset</button>
   </footer>
 
   <script src="rules.js"></script>
