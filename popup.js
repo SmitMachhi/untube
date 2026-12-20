@@ -20,7 +20,7 @@
   const QUICK_TILES = Object.freeze([
     Object.freeze({ key: 'hideHomeFeed', label: 'Home feed', icon: 'home' }),
     Object.freeze({ key: 'hideShorts', label: 'Shorts', icon: 'shorts' }),
-    Object.freeze({ key: 'hideRecommended', label: 'Up next', icon: 'sidebar' }),
+    Object.freeze({ key: 'hideVideoSidebar', label: 'Video sidebar', icon: 'sidebar' }),
     Object.freeze({ key: 'hideComments', label: 'Comments', icon: 'comments' }),
     Object.freeze({ key: 'hideAskAI', label: 'Ask YouTube & AI', icon: 'sparkle' }),
     Object.freeze({ key: '__turbo__', label: 'Extra speed', icon: 'bolt' }),
