@@ -222,6 +222,11 @@
       display: block;
     }
 
+    .icon-btn:disabled {
+      opacity: 0.36;
+      cursor: default;
+    }
+
     .power-btn {
       appearance: none;
       display: inline-flex;
@@ -396,26 +401,6 @@
       flex-shrink: 0;
     }
 
-    .text-btn {
-      appearance: none;
-      height: 24px;
-      padding: 0 8px;
-      border: none;
-      border-radius: 6px;
-      background: transparent;
-      color: var(--ink-2);
-      font: inherit;
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background-color var(--dur-fast) var(--ease-fast), color var(--dur-fast) var(--ease-fast), transform var(--dur-fast) var(--ease-fast);
-    }
-
-    .text-btn:disabled {
-      opacity: 0.36;
-      cursor: default;
-    }
-
     /* 2x3 borderless tonal quick-key grid */
     .zone-tiles {
       padding: 12px;
@@ -571,12 +556,6 @@
       flex-shrink: 0;
     }
 
-    .footer-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
     #version {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 11px;
@@ -602,7 +581,7 @@
       justify-self: start;
     }
 
-    .sub-header .text-btn {
+    .sub-header .icon-btn {
       justify-self: end;
     }
 
@@ -870,9 +849,8 @@
     }
 
     @media (hover: hover) {
-      .icon-btn:hover,
+      .icon-btn:hover:not(:disabled),
       .back-btn:hover,
-      .text-btn:hover:not(:disabled),
       .preset-item:hover,
       .expand-btn:hover {
         background: var(--hover);
@@ -913,12 +891,11 @@
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      .icon-btn:active,
+      .icon-btn:active:not(:disabled),
       .power-btn:active,
       .preset-trigger:active,
       .tile:active:not(:disabled),
       .nav-row:active,
-      .text-btn:active:not(:disabled),
       #resume:active {
         transform: scale(0.98);
       }
@@ -989,10 +966,7 @@
 
       <footer>
         <a id="version" href="https://github.com/SmitMachhi/untube" target="_blank" rel="noopener noreferrer">v1.0.0</a>
-        <div class="footer-right">
-          <button type="button" id="custom-reset" class="text-btn" hidden>Reset</button>
-          <span id="footer-meta" class="mono-count"></span>
-        </div>
+        <button type="button" id="custom-reset" class="icon-btn" aria-label="Reset to defaults" title="Reset to defaults" hidden></button>
       </footer>
     </div>
 
@@ -1000,7 +974,7 @@
       <div class="sub-header">
         <button type="button" id="sub-back" class="back-btn"></button>
         <span id="sub-title" class="sub-title"></span>
-        <button type="button" id="reset" class="text-btn">Reset</button>
+        <button type="button" id="reset" class="icon-btn" aria-label="Reset to defaults" title="Reset to defaults"></button>
       </div>
       <div class="sub-search">
         <div class="search-box">

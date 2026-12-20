@@ -11,12 +11,6 @@
 
   const LOG_PREFIX = '[Untube]';
   const THEME_KEY = 'popupTheme';
-  const PAGE_LABELS = Object.freeze({
-    home: 'Home',
-    watch: 'Video',
-    search: 'Search',
-    core: '',
-  });
   const QUICK_TILES = Object.freeze([
     Object.freeze({ key: 'hideHomeFeed', label: 'Home feed', icon: 'home' }),
     Object.freeze({ key: 'hideShorts', label: 'Shorts', icon: 'shorts' }),
@@ -49,6 +43,10 @@
     chevRight: [['path', { d: 'M6 4 L10 8 L6 12' }]],
     chevLeft: [['path', { d: 'M10 4 L6 8 L10 12' }]],
     chevDown: [['path', { d: 'M4 6 L8 10 L12 6' }]],
+    reset: [
+      ['path', { d: 'M3.5 7.5 A4.8 4.8 0 1 1 4.6 11.2' }],
+      ['path', { d: 'M3.5 3.8 V7.5 H7.2' }],
+    ],
     search: [
       ['circle', { cx: '7', cy: '7', r: '4.2' }],
       ['path', { d: 'M10.2 10.2 L13.5 13.5' }],
@@ -108,7 +106,6 @@
     const tilesContainer = doc.getElementById('tiles');
     const clutterCountEl = doc.getElementById('clutter-count');
     const speedCountEl = doc.getElementById('speed-count');
-    const footerMetaEl = doc.getElementById('footer-meta');
     const versionEl = doc.getElementById('version');
 
     const subView = doc.getElementById('sub-view');
@@ -139,7 +136,6 @@
     const expandedParents = new Set();
 
     let currentSettings = rules.normalizeSettings(null);
-    let pageContext = 'core';
     let currentTheme = null;
     let activeDrill = null; // null | 'clutter' | 'speed'
     let presetMenuOpen = false;
@@ -254,6 +250,12 @@
       presetChevronEl.textContent = '';
       presetChevronEl.appendChild(createIconSvg(doc, 'chevDown'));
       presetTrigger.title = 'Choose a preset';
+
+      customResetBtn.textContent = '';
+      customResetBtn.appendChild(createIconSvg(doc, 'reset'));
+
+      resetButton.textContent = '';
+      resetButton.appendChild(createIconSvg(doc, 'reset'));
 
       for (const slot of doc.querySelectorAll('.nav-chevron')) {
         slot.textContent = '';
@@ -620,12 +622,6 @@
       clutterCountEl.textContent = `${countActive(distractionOpts)}/${distractionOpts.length}`;
       speedCountEl.textContent = `${countActive(speedOpts)}/${speedOpts.length}`;
 
-      const pageLabel = PAGE_LABELS[pageContext] || '';
-      const totalOn = countActive(rules.OPTIONS);
-      footerMetaEl.textContent = enabled
-        ? (pageLabel ? `${pageLabel} · ${totalOn} active` : `${totalOn} active`)
-        : 'Paused';
-
       viewport.classList.toggle('is-drilled', Boolean(activeDrill));
       subView.setAttribute('aria-hidden', String(!activeDrill));
       subTitleEl.textContent = activeDrill === 'speed' ? 'Speed & video' : 'Page clutter';
@@ -684,19 +680,6 @@
         console.error(`${LOG_PREFIX} Failed to save settings:`, err);
         showError('Could not save settings');
         await loadSettings();
-      }
-    }
-
-    async function detectActiveTabContext() {
-      try {
-        if (!browserAPI.tabs || typeof browserAPI.tabs.query !== 'function') return;
-        const tabs = await browserAPI.tabs.query({ active: true, currentWindow: true });
-        const url = tabs && tabs[0] && tabs[0].url;
-        if (typeof url === 'string' && url.length > 0) {
-          pageContext = rules.detectPageContext(url);
-        }
-      } catch (_err) {
-        pageContext = 'core';
       }
     }
 
@@ -791,7 +774,6 @@
       });
 
       await loadTheme();
-      await detectActiveTabContext();
       await loadSettings();
     }
 
