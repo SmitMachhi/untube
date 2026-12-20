@@ -96,7 +96,7 @@
     const pausedView = doc.getElementById('paused-view');
     const activeView = doc.getElementById('active-view');
     const resumeButton = doc.getElementById('resume');
-    const presetRow = doc.getElementById('preset-row');
+    const presetWrap = doc.getElementById('preset-wrap');
     const presetTrigger = doc.getElementById('preset-trigger');
     const presetLabelEl = doc.getElementById('preset-label');
     const presetChevronEl = doc.getElementById('preset-chevron');
@@ -539,7 +539,7 @@
           btn.appendChild(dot);
         }
       }
-      customResetBtn.hidden = isDefaultSettings(currentSettings);
+      customResetBtn.hidden = !currentSettings[rules.MASTER_KEY] || isDefaultSettings(currentSettings);
     }
 
     function renderTiles() {
@@ -585,6 +585,7 @@
       }
 
       powerBtn.setAttribute('aria-pressed', String(enabled));
+      presetWrap.hidden = !enabled;
       pausedView.hidden = enabled;
       activeView.hidden = !enabled;
 
@@ -720,7 +721,7 @@
       });
 
       doc.addEventListener('click', (e) => {
-        if (presetMenuOpen && presetRow && !presetRow.contains(e.target)) {
+        if (presetMenuOpen && presetWrap && !presetWrap.contains(e.target)) {
           closePresetMenu(false);
         }
       });

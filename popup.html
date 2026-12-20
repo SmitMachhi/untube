@@ -122,7 +122,7 @@
     .viewport {
       position: relative;
       overflow: hidden;
-      min-height: 384px;
+      min-height: 348px;
       background: var(--canvas);
     }
 
@@ -136,7 +136,7 @@
 
     .view-main {
       position: relative;
-      min-height: 384px;
+      min-height: 348px;
       transform: translateX(0);
       opacity: 1;
     }
@@ -161,6 +161,7 @@
 
     /* Header */
     header {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -299,46 +300,34 @@
       flex: 1;
     }
 
-    /* Single fixed-height Preset dropdown row */
-    .preset-row {
+    /* Inline header Preset dropdown */
+    .preset-wrap {
       position: relative;
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      height: 40px;
-      padding: 0 12px 0 16px;
-      border-bottom: 1px solid var(--hairline);
       flex-shrink: 0;
-    }
-
-    .preset-row-label {
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--ink-2);
-    }
-
-    .preset-actions {
-      display: flex;
-      align-items: center;
-      gap: 4px;
     }
 
     .preset-trigger {
       appearance: none;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      height: 28px;
-      padding: 0 8px 0 10px;
+      gap: 4px;
+      height: 24px;
+      padding: 0 6px 0 8px;
       border: none;
       border-radius: 6px;
       background: var(--surface);
-      color: var(--ink);
+      color: var(--ink-2);
       font: inherit;
       font-size: 12px;
       font-weight: 500;
       cursor: pointer;
-      transition: background-color var(--dur-fast) var(--ease-fast), transform var(--dur-fast) var(--ease-fast);
+      transition: background-color var(--dur-fast) var(--ease-fast), color var(--dur-fast) var(--ease-fast), transform var(--dur-fast) var(--ease-fast);
+    }
+
+    .preset-trigger[aria-expanded="true"] {
+      color: var(--ink);
     }
 
     .preset-chevron {
@@ -361,9 +350,9 @@
 
     .preset-menu {
       position: absolute;
-      top: calc(100% + 4px);
-      right: 12px;
-      min-width: 136px;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 132px;
       z-index: 20;
       padding: 4px;
       border-radius: 8px;
@@ -580,6 +569,12 @@
       font-size: 11px;
       color: var(--ink-3);
       flex-shrink: 0;
+    }
+
+    .footer-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     #version {
@@ -886,6 +881,7 @@
 
       .preset-trigger:hover {
         background: var(--surface-hover);
+        color: var(--ink);
       }
 
       .power-btn:hover:not([aria-pressed="true"]) {
@@ -947,6 +943,13 @@
             <rect x="54" y="30" width="20" height="14" rx="3.5" fill="#e5484d"/>
           </svg>
           <h1>Untube</h1>
+          <div id="preset-wrap" class="preset-wrap">
+            <button type="button" id="preset-trigger" class="preset-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="preset-menu" aria-label="Preset">
+              <span id="preset-label">Clean</span>
+              <span id="preset-chevron" class="preset-chevron" aria-hidden="true"></span>
+            </button>
+            <div id="preset-menu" class="preset-menu" role="menu" aria-label="Presets" hidden></div>
+          </div>
         </div>
         <div class="header-actions">
           <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch theme"></button>
@@ -962,18 +965,6 @@
       </section>
 
       <div id="active-view" class="active-view">
-        <div id="preset-row" class="preset-row">
-          <span class="preset-row-label">Preset</span>
-          <div class="preset-actions">
-            <button type="button" id="custom-reset" class="text-btn" hidden>Reset</button>
-            <button type="button" id="preset-trigger" class="preset-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="preset-menu">
-              <span id="preset-label">Clean</span>
-              <span id="preset-chevron" class="preset-chevron" aria-hidden="true"></span>
-            </button>
-          </div>
-          <div id="preset-menu" class="preset-menu" role="menu" aria-label="Presets" hidden></div>
-        </div>
-
         <div class="zone-tiles">
           <div id="tiles" class="tiles"></div>
         </div>
@@ -998,7 +989,10 @@
 
       <footer>
         <a id="version" href="https://github.com/SmitMachhi/untube" target="_blank" rel="noopener noreferrer">v1.0.0</a>
-        <span id="footer-meta" class="mono-count"></span>
+        <div class="footer-right">
+          <button type="button" id="custom-reset" class="text-btn" hidden>Reset</button>
+          <span id="footer-meta" class="mono-count"></span>
+        </div>
       </footer>
     </div>
 
