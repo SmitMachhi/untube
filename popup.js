@@ -1,24 +1,72 @@
 /*
  * Untube — popup.js
  *
- * Fast, context-aware popup UI driven solely by `Untube` in `rules.js`.
- * Groups controls into graphite cards with a matte red tally accent,
- * keeps nested options in a recessed sub-tray, and shows only the active
- * YouTube page's controls.
+ * Borderless Cockpit + drill-down popup driven solely by `Untube` in `rules.js`.
+ * Single graphite canvas separated by 1px hairlines, tonal quick keys with a
+ * matte red tally dot, monochrome switch rows, and instant search inside each
+ * drill-down view.
  */
 (() => {
   'use strict';
 
   const LOG_PREFIX = '[Untube]';
   const THEME_KEY = 'popupTheme';
-  const PAGE_TAB_LABELS = Object.freeze({
+  const PAGE_LABELS = Object.freeze({
     home: 'Home',
     watch: 'Video',
     search: 'Search',
-    core: 'Basics',
+    core: '',
+  });
+  const QUICK_TILES = Object.freeze([
+    Object.freeze({ key: 'hideHomeFeed', label: 'Home feed', icon: 'home' }),
+    Object.freeze({ key: 'hideShorts', label: 'Shorts', icon: 'shorts' }),
+    Object.freeze({ key: 'hideRecommended', label: 'Up next', icon: 'sidebar' }),
+    Object.freeze({ key: 'hideComments', label: 'Comments', icon: 'comments' }),
+    Object.freeze({ key: 'hideAskAI', label: 'Ask YouTube & AI', icon: 'sparkle' }),
+    Object.freeze({ key: '__turbo__', label: 'Extra speed', icon: 'bolt' }),
+  ]);
+  const TURBO_FASTEST_KEYS = Object.freeze([
+    'blockFonts',
+    'blockPlayerExtras',
+    'lowResThumbnails',
+    'capQuality720p',
+    'disableAnimations',
+    'hideAvatars',
+  ]);
+
+  const ICON_PATHS = Object.freeze({
+    power: [
+      ['path', { d: 'M8 2.5 V7.5' }],
+      ['path', { d: 'M4.8 4.2 A5 5 0 1 0 11.2 4.2' }],
+    ],
+    sun: [
+      ['circle', { cx: '8', cy: '8', r: '2.8' }],
+      ['path', { d: 'M8 1.8 V3 M8 13 V14.2 M1.8 8 H3 M13 8 H14.2 M3.6 3.6 L4.5 4.5 M11.5 11.5 L12.4 12.4 M12.4 3.6 L11.5 4.5 M4.5 11.5 L3.6 12.4' }],
+    ],
+    moon: [
+      ['path', { d: 'M12.8 9.7 A5 5 0 1 1 6.3 3.2 A4 4 0 0 0 12.8 9.7 Z' }],
+    ],
+    chevRight: [['path', { d: 'M6 4 L10 8 L6 12' }]],
+    chevLeft: [['path', { d: 'M10 4 L6 8 L10 12' }]],
+    search: [
+      ['circle', { cx: '7', cy: '7', r: '4.2' }],
+      ['path', { d: 'M10.2 10.2 L13.5 13.5' }],
+    ],
+    home: [['path', { d: 'M2.5 7 L8 2.5 L13.5 7 V12.5 A1 1 0 0 1 12.5 13.5 H3.5 A1 1 0 0 1 2.5 12.5 Z' }]],
+    shorts: [
+      ['rect', { x: '4', y: '2.2', width: '8', height: '11.6', rx: '2' }],
+      ['path', { d: 'M6.8 6.4 L10 8 L6.8 9.6 Z' }],
+    ],
+    sidebar: [
+      ['rect', { x: '2.5', y: '3', width: '11', height: '10', rx: '1.8' }],
+      ['path', { d: 'M9.5 3 V13' }],
+    ],
+    comments: [['path', { d: 'M2.5 4.5 A1.5 1.5 0 0 1 4 3 H12 A1.5 1.5 0 0 1 13.5 4.5 V9.5 A1.5 1.5 0 0 1 12 11 H6.5 L3 13.5 V11 H4 A1.5 1.5 0 0 1 2.5 9.5 Z' }]],
+    sparkle: [['path', { d: 'M8 2.5 L9.3 6.7 L13.5 8 L9.3 9.3 L8 13.5 L6.7 9.3 L2.5 8 L6.7 6.7 Z' }]],
+    bolt: [['path', { d: 'M9 2 L3.5 9 H8 L7 14 L12.5 7 H8 Z' }]],
   });
 
-  function createSvgIcon(doc, children) {
+  function createIconSvg(doc, name) {
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = doc.createElementNS(svgNS, 'svg');
     svg.setAttribute('viewBox', '0 0 16 16');
@@ -28,7 +76,8 @@
     svg.setAttribute('stroke-linecap', 'round');
     svg.setAttribute('stroke-linejoin', 'round');
     svg.setAttribute('aria-hidden', 'true');
-    for (const [tag, attrs] of children) {
+    const nodes = ICON_PATHS[name] || [];
+    for (const [tag, attrs] of nodes) {
       const el = doc.createElementNS(svgNS, tag);
       for (const [k, v] of Object.entries(attrs)) {
         el.setAttribute(k, v);
@@ -38,49 +87,37 @@
     return svg;
   }
 
-  function createSunSvg(doc) {
-    return createSvgIcon(doc, [
-      ['circle', { cx: '8', cy: '8', r: '3' }],
-      ['path', { d: 'M8 1.5 V3 M8 13 V14.5 M1.5 8 H3 M13 8 H14.5 M3.4 3.4 L4.5 4.5 M11.5 11.5 L12.6 12.6 M12.6 3.4 L11.5 4.5 M4.5 11.5 L3.4 12.6' }],
-    ]);
-  }
-
-  function createMoonSvg(doc) {
-    return createSvgIcon(doc, [
-      ['path', { d: 'M13.2 9.8 A5.5 5.5 0 1 1 6.2 2.8 A4.3 4.3 0 0 0 13.2 9.8 Z' }],
-    ]);
-  }
-
-  function createChevronSvg(doc) {
-    const svgNS = 'http://www.w3.org/2000/svg';
-    const svg = doc.createElementNS(svgNS, 'svg');
-    svg.setAttribute('viewBox', '0 0 16 16');
-    svg.setAttribute('aria-hidden', 'true');
-    const path = doc.createElementNS(svgNS, 'path');
-    path.setAttribute('d', 'M6 4 L10 8 L6 12');
-    path.setAttribute('fill', 'none');
-    path.setAttribute('stroke', 'currentColor');
-    path.setAttribute('stroke-width', '1.5');
-    path.setAttribute('stroke-linecap', 'round');
-    path.setAttribute('stroke-linejoin', 'round');
-    svg.appendChild(path);
-    return svg;
-  }
-
   function createPopupController({ browserAPI, doc, rules }) {
-    const masterCheckbox = doc.getElementById(rules.MASTER_KEY);
+    const viewport = doc.getElementById('viewport');
+    const powerBtn = doc.getElementById(rules.MASTER_KEY);
     const themeToggleBtn = doc.getElementById('theme-toggle');
     const statusBanner = doc.getElementById('status');
     const pausedView = doc.getElementById('paused-view');
     const activeView = doc.getElementById('active-view');
     const resumeButton = doc.getElementById('resume');
     const presetsContainer = doc.getElementById('presets');
-    const tabsContainer = doc.getElementById('tabs');
-    const optionsContainer = doc.getElementById('options');
-    const resetButton = doc.getElementById('reset');
+    const customBar = doc.getElementById('custom-bar');
+    const customResetBtn = doc.getElementById('custom-reset');
+    const tilesContainer = doc.getElementById('tiles');
+    const clutterCountEl = doc.getElementById('clutter-count');
+    const speedCountEl = doc.getElementById('speed-count');
+    const footerMetaEl = doc.getElementById('footer-meta');
     const versionEl = doc.getElementById('version');
 
+    const subView = doc.getElementById('sub-view');
+    const subBackBtn = doc.getElementById('sub-back');
+    const subTitleEl = doc.getElementById('sub-title');
+    const resetButton = doc.getElementById('reset');
+    const searchIconWrap = doc.getElementById('search-icon');
+    const subSearchInput = doc.getElementById('sub-search');
+    const subListEl = doc.getElementById('sub-list');
+
+    const distractionOpts = rules.OPTIONS.filter((o) => rules.getOptionGroup(o.key) === 'Distractions');
+    const perfOpts = rules.OPTIONS.filter((o) => rules.getOptionGroup(o.key) === 'Performance');
+    const turboOpts = rules.OPTIONS.filter((o) => rules.getOptionGroup(o.key) === 'Turbo');
+    const speedOpts = [...perfOpts, ...turboOpts];
     const optionByKey = new Map(rules.OPTIONS.map((opt) => [opt.key, opt]));
+
     const childrenByParent = new Map();
     for (const opt of rules.OPTIONS) {
       if (!opt.parent) continue;
@@ -91,13 +128,14 @@
     }
 
     const presetBtnById = new Map();
-    const tabBtnById = new Map();
+    const tileBtnByKey = new Map();
     const expandedParents = new Set();
 
     let currentSettings = rules.normalizeSettings(null);
-    let currentTab = 'page';
     let pageContext = 'core';
     let currentTheme = null;
+    let activeDrill = null; // null | 'clutter' | 'speed'
+    let searchQuery = '';
 
     function getEffectiveTheme() {
       if (currentTheme === 'dark' || currentTheme === 'light') {
@@ -116,10 +154,9 @@
       } else {
         delete doc.documentElement.dataset.theme;
       }
-      if (!themeToggleBtn) return;
       const effective = getEffectiveTheme();
       themeToggleBtn.textContent = '';
-      themeToggleBtn.appendChild(effective === 'dark' ? createSunSvg(doc) : createMoonSvg(doc));
+      themeToggleBtn.appendChild(createIconSvg(doc, effective === 'dark' ? 'sun' : 'moon'));
       themeToggleBtn.setAttribute(
         'aria-label',
         effective === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
@@ -167,11 +204,20 @@
       return true;
     }
 
+    function countActive(list) {
+      if (!currentSettings[rules.MASTER_KEY]) return 0;
+      let count = 0;
+      for (const opt of list) {
+        if (currentSettings[opt.key]) count++;
+      }
+      return count;
+    }
+
     function buildDisabledReason(settings, opt) {
       if (!settings[rules.MASTER_KEY]) {
         return 'Paused while Untube is off';
       }
-      if (!opt.parent) {
+      if (!opt || !opt.parent) {
         return '';
       }
       const parentOpt = optionByKey.get(opt.parent);
@@ -185,6 +231,25 @@
       return '';
     }
 
+    function buildStaticChrome() {
+      powerBtn.textContent = '';
+      powerBtn.appendChild(createIconSvg(doc, 'power'));
+
+      subBackBtn.textContent = '';
+      subBackBtn.appendChild(createIconSvg(doc, 'chevLeft'));
+      const backLabel = doc.createElement('span');
+      backLabel.textContent = 'Back';
+      subBackBtn.appendChild(backLabel);
+
+      searchIconWrap.textContent = '';
+      searchIconWrap.appendChild(createIconSvg(doc, 'search'));
+
+      for (const slot of doc.querySelectorAll('.nav-chevron')) {
+        slot.textContent = '';
+        slot.appendChild(createIconSvg(doc, 'chevRight'));
+      }
+    }
+
     function buildPresets() {
       const fragment = doc.createDocumentFragment();
       for (const preset of rules.PRESETS) {
@@ -195,91 +260,75 @@
         if (preset.hint) {
           btn.title = preset.hint;
         }
-        btn.textContent = preset.label;
-        btn.addEventListener('click', () => applySettingsPatch(preset.settings));
+        btn.addEventListener('click', () => applySettingsPatch({ ...preset.settings }));
         fragment.appendChild(btn);
         presetBtnById.set(preset.id, btn);
       }
       presetsContainer.appendChild(fragment);
     }
 
-    function buildTabs() {
-      const tabs = [
-        { id: 'page', label: PAGE_TAB_LABELS[pageContext] || 'Basics' },
-        { id: 'speed', label: 'Speed' },
-        { id: 'all', label: 'All' },
-      ];
-      tabsContainer.textContent = '';
-      tabBtnById.clear();
-
+    function buildTiles() {
       const fragment = doc.createDocumentFragment();
-      for (const tab of tabs) {
+      for (const tile of QUICK_TILES) {
         const btn = doc.createElement('button');
         btn.type = 'button';
-        btn.className = 'tab-btn';
-        btn.dataset.tab = tab.id;
-        btn.textContent = tab.label;
+        btn.setAttribute('role', 'switch');
+        btn.className = 'tile';
+        btn.dataset.tile = tile.key;
+
+        const top = doc.createElement('span');
+        top.className = 'tile-top';
+        top.appendChild(createIconSvg(doc, tile.icon));
+
+        const meta = doc.createElement('span');
+        meta.className = 'tile-meta';
+
+        const partial = doc.createElement('span');
+        partial.className = 'tile-partial';
+        partial.hidden = true;
+        meta.appendChild(partial);
+
+        const dot = doc.createElement('span');
+        dot.className = 'tile-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        meta.appendChild(dot);
+
+        top.appendChild(meta);
+
+        const label = doc.createElement('span');
+        label.className = 'tile-label';
+        label.textContent = tile.label;
+
+        btn.appendChild(top);
+        btn.appendChild(label);
+
         btn.addEventListener('click', () => {
-          if (currentTab === tab.id) return;
-          currentTab = tab.id;
-          renderTabs();
-          renderOptions();
+          if (tile.key === '__turbo__') {
+            const allOn = TURBO_FASTEST_KEYS.every((k) => Boolean(currentSettings[k]));
+            const patch = {};
+            for (const k of TURBO_FASTEST_KEYS) {
+              patch[k] = !allOn;
+            }
+            applySettingsPatch(patch);
+            return;
+          }
+          const opt = optionByKey.get(tile.key);
+          if (!opt || rules.isOptionDisabledInUi(currentSettings, opt)) return;
+          applySettingsPatch({ [tile.key]: !currentSettings[tile.key] });
         });
+
         fragment.appendChild(btn);
-        tabBtnById.set(tab.id, btn);
+        tileBtnByKey.set(tile.key, btn);
       }
-      tabsContainer.appendChild(fragment);
-    }
-
-    function renderTabs() {
-      for (const [id, btn] of tabBtnById.entries()) {
-        const active = id === currentTab;
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-pressed', String(active));
-      }
-    }
-
-    function renderPresets() {
-      const matched = rules.matchPreset(currentSettings);
-      for (const [id, btn] of presetBtnById.entries()) {
-        const active = id === matched;
-        btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-pressed', String(active));
-      }
-    }
-
-    function createSwitch(opt) {
-      const label = doc.createElement('label');
-      label.className = 'switch';
-      label.addEventListener('click', (e) => e.stopPropagation());
-
-      const input = doc.createElement('input');
-      input.type = 'checkbox';
-      input.id = opt.key;
-      input.checked = Boolean(currentSettings[opt.key]);
-      input.disabled = rules.isOptionDisabledInUi(currentSettings, opt);
-      input.setAttribute('aria-label', opt.label);
-
-      const track = doc.createElement('span');
-      track.className = 'track';
-      track.setAttribute('aria-hidden', 'true');
-
-      label.appendChild(input);
-      label.appendChild(track);
-      return label;
-    }
-
-    function createSeparator() {
-      const sep = doc.createElement('div');
-      sep.className = 'row-sep';
-      sep.setAttribute('aria-hidden', 'true');
-      return sep;
+      tilesContainer.appendChild(fragment);
     }
 
     function createOptionRow(opt, isSub, visibleChildren) {
       const disabled = rules.isOptionDisabledInUi(currentSettings, opt);
+      const checked = Boolean(currentSettings[opt.key]);
       const row = doc.createElement('div');
       row.className = isSub ? 'row is-sub' : 'row';
+      row.dataset.key = opt.key;
       if (disabled) row.classList.add('is-disabled');
       const tip = disabled ? buildDisabledReason(currentSettings, opt) : (opt.hint || '');
       if (tip) {
@@ -290,6 +339,15 @@
       main.className = 'row-main';
 
       const hasChildren = !isSub && visibleChildren.length > 0;
+      const toggleExpand = () => {
+        if (expandedParents.has(opt.key)) {
+          expandedParents.delete(opt.key);
+        } else {
+          expandedParents.add(opt.key);
+        }
+        renderSubList();
+      };
+
       if (hasChildren) {
         row.classList.add('has-children');
         const expanded = expandedParents.has(opt.key);
@@ -298,141 +356,248 @@
         expandBtn.className = 'expand-btn';
         expandBtn.setAttribute('aria-expanded', String(expanded));
         expandBtn.setAttribute('aria-label', `Toggle ${opt.label} options`);
-        expandBtn.appendChild(createChevronSvg(doc));
-        main.appendChild(expandBtn);
-
-        const toggleExpand = () => {
-          if (expandedParents.has(opt.key)) {
-            expandedParents.delete(opt.key);
-          } else {
-            expandedParents.add(opt.key);
-          }
-          renderOptions();
-        };
-        main.addEventListener('click', toggleExpand);
+        expandBtn.appendChild(createIconSvg(doc, 'chevRight'));
         expandBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           toggleExpand();
         });
+        main.appendChild(expandBtn);
+        main.addEventListener('click', toggleExpand);
       } else {
         main.addEventListener('click', () => {
-          const input = doc.getElementById(opt.key);
-          if (input && !input.disabled) {
-            input.click();
+          if (!disabled) {
+            applySettingsPatch({ [opt.key]: !checked });
           }
         });
       }
 
-      const text = doc.createElement('span');
-      text.className = 'row-label';
-      text.textContent = opt.label;
-      main.appendChild(text);
+      const label = doc.createElement('span');
+      label.className = 'row-label';
+      label.textContent = opt.label;
+      main.appendChild(label);
 
       if (hasChildren) {
         const activeChildren = visibleChildren.filter((c) => Boolean(currentSettings[c.key])).length;
         const parentOn = Boolean(currentSettings[opt.key]);
         const allSubsumed = visibleChildren.every((c) => c.parentMode === 'subsumedBy');
         if (parentOn && allSubsumed) {
-          const badge = doc.createElement('span');
-          badge.className = 'child-count is-on';
-          badge.textContent = 'All';
-          main.appendChild(badge);
+          const count = doc.createElement('span');
+          count.className = 'mono-count is-on';
+          count.textContent = 'All';
+          main.appendChild(count);
         } else if (activeChildren > 0) {
-          const badge = doc.createElement('span');
-          badge.className = parentOn ? 'child-count is-on' : 'child-count';
-          badge.textContent = `${activeChildren}/${visibleChildren.length}`;
-          main.appendChild(badge);
+          const count = doc.createElement('span');
+          count.className = parentOn ? 'mono-count is-on' : 'mono-count';
+          count.textContent = `${activeChildren}/${visibleChildren.length}`;
+          main.appendChild(count);
         }
       }
 
+      const sw = doc.createElement('button');
+      sw.type = 'button';
+      sw.setAttribute('role', 'switch');
+      sw.id = opt.key;
+      sw.className = 'switch-btn';
+      sw.setAttribute('aria-checked', String(checked));
+      sw.setAttribute('aria-label', opt.label);
+      sw.disabled = disabled;
+      sw.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!disabled) {
+          applySettingsPatch({ [opt.key]: !checked });
+        }
+      });
+
       row.appendChild(main);
-      row.appendChild(createSwitch(opt));
+      row.appendChild(sw);
       return row;
     }
 
-    function createCard(entries) {
-      const card = doc.createElement('div');
-      card.className = 'card';
-      entries.forEach((entry, idx) => {
-        if (idx > 0) {
-          card.appendChild(createSeparator());
-        }
-        card.appendChild(createOptionRow(entry.opt, false, entry.visibleChildren));
+    function appendOptionList(fragment, list, query) {
+      const filtered = query
+        ? list.filter((o) => o.label.toLowerCase().includes(query))
+        : list;
 
-        if (entry.visibleChildren.length > 0 && expandedParents.has(entry.opt.key)) {
-          const tray = doc.createElement('div');
-          tray.className = 'sub-tray';
-          entry.visibleChildren.forEach((child, childIdx) => {
-            if (childIdx > 0) {
-              tray.appendChild(createSeparator());
-            }
-            tray.appendChild(createOptionRow(child, true, []));
-          });
-          card.appendChild(tray);
-        }
-      });
-      return card;
-    }
+      if (filtered.length === 0) {
+        const empty = doc.createElement('div');
+        empty.className = 'empty-msg';
+        empty.textContent = 'No matching switches';
+        fragment.appendChild(empty);
+        return { hasParents: false, count: 0 };
+      }
 
-    function renderOptions() {
-      const viewOpts = rules.getOptionsForView(currentTab, pageContext);
-      const visibleKeys = new Set(viewOpts.map((opt) => opt.key));
-      const fragment = doc.createDocumentFragment();
+      const visibleKeys = new Set(filtered.map((o) => o.key));
+      let hasParents = false;
 
-      const primaryEntries = [];
-      const turboEntries = [];
-      let inTurbo = false;
-      let hasAnyParents = false;
-
-      for (const opt of viewOpts) {
-        if (opt.parent && visibleKeys.has(opt.parent)) {
+      for (const opt of filtered) {
+        if (!query && opt.parent && visibleKeys.has(opt.parent)) {
           continue;
         }
-        if (currentTab === 'speed' && opt.section === 'Turbo') {
-          inTurbo = true;
-        }
-
         const allChildren = childrenByParent.get(opt.key) || [];
-        const visibleChildren = allChildren.filter((c) => visibleKeys.has(c.key));
+        const visibleChildren = query ? [] : allChildren.filter((c) => visibleKeys.has(c.key));
         if (visibleChildren.length > 0) {
-          hasAnyParents = true;
+          hasParents = true;
         }
 
-        const bucket = inTurbo ? turboEntries : primaryEntries;
-        bucket.push({ opt, visibleChildren });
+        fragment.appendChild(createOptionRow(opt, false, visibleChildren));
+
+        if (visibleChildren.length > 0 && expandedParents.has(opt.key)) {
+          const group = doc.createElement('div');
+          group.className = 'sub-group';
+          for (const child of visibleChildren) {
+            group.appendChild(createOptionRow(child, true, []));
+          }
+          fragment.appendChild(group);
+        }
       }
 
-      if (primaryEntries.length > 0) {
-        fragment.appendChild(createCard(primaryEntries));
+      return { hasParents, count: filtered.length };
+    }
+
+    function renderSubList() {
+      const fragment = doc.createDocumentFragment();
+      const query = searchQuery.trim().toLowerCase();
+
+      if (activeDrill === 'clutter') {
+        const res = appendOptionList(fragment, distractionOpts, query);
+        subListEl.classList.toggle('has-parents', res.hasParents);
+      } else if (activeDrill === 'speed') {
+        subListEl.classList.remove('has-parents');
+        if (query) {
+          appendOptionList(fragment, speedOpts, query);
+        } else {
+          appendOptionList(fragment, perfOpts, '');
+          const divider = doc.createElement('div');
+          divider.className = 'list-divider';
+          divider.setAttribute('aria-hidden', 'true');
+          fragment.appendChild(divider);
+
+          const label = doc.createElement('div');
+          label.className = 'section-label';
+          label.textContent = 'Extra speed';
+          fragment.appendChild(label);
+
+          appendOptionList(fragment, turboOpts, '');
+        }
       }
 
-      if (turboEntries.length > 0) {
-        const label = doc.createElement('div');
-        label.className = 'section-label';
-        label.textContent = 'Extra speed';
-        fragment.appendChild(label);
-        fragment.appendChild(createCard(turboEntries));
-      }
+      subListEl.textContent = '';
+      subListEl.appendChild(fragment);
+    }
 
-      optionsContainer.classList.toggle('has-parents', hasAnyParents);
-      optionsContainer.textContent = '';
-      optionsContainer.appendChild(fragment);
+    function renderPresets() {
+      const matched = rules.matchPreset(currentSettings);
+      for (const preset of rules.PRESETS) {
+        const btn = presetBtnById.get(preset.id);
+        if (!btn) continue;
+        const active = preset.id === matched;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+        btn.textContent = '';
+        if (active) {
+          const dot = doc.createElement('span');
+          dot.className = 'tally-dot';
+          dot.setAttribute('aria-hidden', 'true');
+          btn.appendChild(dot);
+        }
+        const label = doc.createElement('span');
+        label.textContent = preset.label;
+        btn.appendChild(label);
+      }
+      customBar.hidden = !currentSettings[rules.MASTER_KEY] || Boolean(matched);
+    }
+
+    function renderTiles() {
+      const enabled = Boolean(currentSettings[rules.MASTER_KEY]);
+      for (const tile of QUICK_TILES) {
+        const btn = tileBtnByKey.get(tile.key);
+        if (!btn) continue;
+        const partialEl = btn.querySelector('.tile-partial');
+        if (tile.key === '__turbo__') {
+          const turboOn = TURBO_FASTEST_KEYS.filter((k) => Boolean(currentSettings[k])).length;
+          const allOn = enabled && turboOn === TURBO_FASTEST_KEYS.length;
+          btn.setAttribute('aria-checked', String(allOn));
+          btn.disabled = !enabled;
+          btn.title = '';
+          if (enabled && turboOn > 0 && turboOn < TURBO_FASTEST_KEYS.length) {
+            partialEl.hidden = false;
+            partialEl.textContent = `${turboOn}/${TURBO_FASTEST_KEYS.length}`;
+          } else {
+            partialEl.hidden = true;
+          }
+        } else {
+          const opt = optionByKey.get(tile.key);
+          const disabled = rules.isOptionDisabledInUi(currentSettings, opt);
+          btn.setAttribute('aria-checked', String(enabled && Boolean(currentSettings[tile.key])));
+          btn.disabled = disabled;
+          btn.title = disabled ? buildDisabledReason(currentSettings, opt) : (opt && opt.hint ? opt.hint : '');
+          partialEl.hidden = true;
+        }
+      }
     }
 
     function renderState(settings) {
       currentSettings = settings;
       const enabled = Boolean(settings[rules.MASTER_KEY]);
 
-      masterCheckbox.checked = enabled;
+      if (!enabled && activeDrill) {
+        activeDrill = null;
+        searchQuery = '';
+        subSearchInput.value = '';
+      }
+
+      powerBtn.setAttribute('aria-pressed', String(enabled));
       pausedView.hidden = enabled;
       activeView.hidden = !enabled;
 
-      resetButton.disabled = isDefaultSettings(settings);
+      const isDef = isDefaultSettings(settings);
+      resetButton.disabled = isDef;
+      customResetBtn.disabled = isDef;
 
       renderPresets();
-      renderTabs();
-      if (enabled) {
-        renderOptions();
+      renderTiles();
+
+      clutterCountEl.textContent = `${countActive(distractionOpts)}/${distractionOpts.length}`;
+      speedCountEl.textContent = `${countActive(speedOpts)}/${speedOpts.length}`;
+
+      const pageLabel = PAGE_LABELS[pageContext] || '';
+      const totalOn = countActive(rules.OPTIONS);
+      footerMetaEl.textContent = enabled
+        ? (pageLabel ? `${pageLabel} · ${totalOn} active` : `${totalOn} active`)
+        : 'Paused';
+
+      viewport.classList.toggle('is-drilled', Boolean(activeDrill));
+      subView.setAttribute('aria-hidden', String(!activeDrill));
+      subTitleEl.textContent = activeDrill === 'speed' ? 'Speed & video' : 'Page clutter';
+
+      if (activeDrill) {
+        renderSubList();
+      }
+    }
+
+    function openDrill(target) {
+      if (!currentSettings[rules.MASTER_KEY]) return;
+      activeDrill = target;
+      searchQuery = '';
+      subSearchInput.value = '';
+      subListEl.scrollTop = 0;
+      renderState(currentSettings);
+      const win = doc.defaultView;
+      if (win) {
+        win.setTimeout(() => subSearchInput.focus(), 60);
+      }
+    }
+
+    function closeDrill() {
+      const prev = activeDrill;
+      if (!prev) return;
+      activeDrill = null;
+      searchQuery = '';
+      subSearchInput.value = '';
+      renderState(currentSettings);
+      const trigger = doc.querySelector(`[data-drill="${prev}"]`);
+      if (trigger) {
+        trigger.focus();
       }
     }
 
@@ -461,19 +626,6 @@
       }
     }
 
-    function handleToggleChange(event) {
-      const target = event.target;
-      if (!target || target.type !== 'checkbox') return;
-
-      const key = target.id;
-      if (!rules.isKnownKey(key)) {
-        showError(`Unknown setting: ${key}`);
-        return;
-      }
-
-      applySettingsPatch({ [key]: Boolean(target.checked) });
-    }
-
     async function detectActiveTabContext() {
       try {
         if (!browserAPI.tabs || typeof browserAPI.tabs.query !== 'function') return;
@@ -499,17 +651,41 @@
         // Keep static fallback text.
       }
 
+      buildStaticChrome();
       buildPresets();
-      buildTabs();
+      buildTiles();
       renderTheme();
       renderState(currentSettings);
 
-      doc.addEventListener('change', handleToggleChange);
-      if (themeToggleBtn) {
-        themeToggleBtn.addEventListener('click', toggleTheme);
+      themeToggleBtn.addEventListener('click', toggleTheme);
+      powerBtn.addEventListener('click', () => {
+        applySettingsPatch({ [rules.MASTER_KEY]: !currentSettings[rules.MASTER_KEY] });
+      });
+      resumeButton.addEventListener('click', () => {
+        applySettingsPatch({ [rules.MASTER_KEY]: true });
+      });
+      resetButton.addEventListener('click', () => {
+        applySettingsPatch({ ...rules.DEFAULTS });
+      });
+      customResetBtn.addEventListener('click', () => {
+        applySettingsPatch({ ...rules.DEFAULTS });
+      });
+
+      for (const btn of doc.querySelectorAll('[data-drill]')) {
+        btn.addEventListener('click', () => openDrill(btn.dataset.drill));
       }
-      resumeButton.addEventListener('click', () => applySettingsPatch({ [rules.MASTER_KEY]: true }));
-      resetButton.addEventListener('click', () => applySettingsPatch({ ...rules.DEFAULTS }));
+      subBackBtn.addEventListener('click', closeDrill);
+      subSearchInput.addEventListener('input', () => {
+        searchQuery = subSearchInput.value;
+        renderSubList();
+      });
+
+      doc.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && activeDrill) {
+          e.preventDefault();
+          closeDrill();
+        }
+      });
 
       browserAPI.storage.onChanged.addListener((changes, areaName) => {
         if (areaName !== 'local') return;
@@ -523,7 +699,6 @@
 
       await loadTheme();
       await detectActiveTabContext();
-      buildTabs();
       await loadSettings();
     }
 
