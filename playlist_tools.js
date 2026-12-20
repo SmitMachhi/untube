@@ -2,9 +2,12 @@
  * Untube — playlist_tools.js
  *
  * Self-contained bulk Watch Later tools for YouTube playlist pages:
- * - On Watch Later (`?list=WL`): two-step "Clear Watch Later" with live progress and Stop.
- * - On public playlists (`?list=<id>`): "Save all to Watch Later" with live progress and Stop.
+ * - On Watch Later (`?list=WL`): two-step "Clear Watch Later" pill with live progress and Stop.
+ * - On public playlists (`?list=<id>`): "Save all to Watch Later" pill with live progress and Stop.
  * - Skips Liked Videos (`?list=LL`).
+ *
+ * Mounts natively inside the left playlist card directly below Play all / Shuffle
+ * (falls back to a compact left-aligned control inside #primary only if no card header exists).
  *
  * Public interface:
  *   const tools = globalThis.UntubePlaylist.createController({ doc, win });
@@ -39,6 +42,129 @@
     'ytd-add-to-playlist-renderer, tp-yt-paper-dialog, yt-sheet-view-model, tp-yt-iron-dropdown';
   const MODAL_OPTION_SELECTOR =
     'ytd-playlist-add-to-option-renderer, toggleable-list-item-view-model, yt-list-item-view-model';
+
+  const BAR_CSS = `
+    #${BAR_ID} {
+      --ut-pill-bg: rgba(255, 255, 255, 0.15);
+      --ut-pill-hover: rgba(255, 255, 255, 0.25);
+      --ut-pill-ink: #ffffff;
+      --ut-status-ink: rgba(255, 255, 255, 0.85);
+      --ut-error-ink: #fecaca;
+      --ut-danger-bg: #d9383a;
+      width: 100%;
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-sizing: border-box;
+      font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    }
+    #${BAR_ID}.is-light-card {
+      --ut-pill-bg: rgba(0, 0, 0, 0.06);
+      --ut-pill-hover: rgba(0, 0, 0, 0.11);
+      --ut-pill-ink: #0f0f0f;
+      --ut-status-ink: #525252;
+      --ut-error-ink: #991b1b;
+    }
+    #${BAR_ID}.is-fallback {
+      margin: 0 24px 12px;
+      max-width: 320px;
+    }
+    #${BAR_ID} .ut-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+    #${BAR_ID} .ut-btn {
+      appearance: none;
+      flex: 1 1 0;
+      min-width: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 18px;
+      background: var(--ut-pill-bg);
+      color: var(--ut-pill-ink);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1;
+      letter-spacing: 0;
+      white-space: nowrap;
+      cursor: pointer;
+      transition-property: background-color, opacity, transform;
+      transition-duration: 140ms;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #${BAR_ID} .ut-btn[hidden] {
+      display: none;
+    }
+    #${BAR_ID} .ut-btn.is-danger {
+      background: var(--ut-danger-bg);
+      color: #ffffff;
+    }
+    #${BAR_ID} .ut-btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      display: block;
+    }
+    #${BAR_ID} .ut-btn:focus-visible {
+      outline: 2px solid #e5484d;
+      outline-offset: 2px;
+    }
+    #${BAR_ID} .ut-progress {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 0 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ut-status-ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #${BAR_ID} .ut-progress[hidden] {
+      display: none;
+    }
+    #${BAR_ID} .ut-status {
+      font-size: 12px;
+      line-height: 1.3;
+      color: var(--ut-status-ink);
+      padding: 0 4px;
+    }
+    #${BAR_ID} .ut-status:empty {
+      display: none;
+    }
+    #${BAR_ID} .ut-status[data-tone="error"] {
+      color: var(--ut-error-ink);
+    }
+    @media (hover: hover) {
+      #${BAR_ID} .ut-btn:hover:not(:disabled) {
+        background: var(--ut-pill-hover);
+      }
+      #${BAR_ID} .ut-btn.is-danger:hover:not(:disabled) {
+        background: var(--ut-danger-bg);
+        opacity: 0.92;
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      #${BAR_ID} .ut-btn:active:not(:disabled) {
+        transform: scale(0.98);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #${BAR_ID} .ut-btn {
+        transition-duration: 0ms;
+      }
+    }
+  `;
 
   function getPlaylistMode(pathname, href) {
     if (typeof pathname !== 'string' || typeof href !== 'string') return null;
@@ -155,147 +281,6 @@
     }
   }
 
-  const BAR_CSS = `
-    #${BAR_ID} {
-      --ut-bg: #f4f4f5;
-      --ut-border: rgba(23, 23, 23, 0.08);
-      --ut-sheen: 0 1px 2px rgba(0, 0, 0, 0.04);
-      --ut-ink: #171717;
-      --ut-ink-2: #525252;
-      --ut-accent: #dc2626;
-      --ut-accent-fill: #dc2626;
-      --ut-accent-ink: #ffffff;
-      --ut-sec-bg: #ffffff;
-      --ut-sec-hover: #fafafa;
-      --ut-sec-border: rgba(23, 23, 23, 0.14);
-      --ut-error: #991b1b;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 8px 12px;
-      margin: 0 0 12px;
-      border-radius: 12px;
-      background: var(--ut-bg);
-      border: 1px solid var(--ut-border);
-      box-shadow: var(--ut-sheen);
-      color: var(--ut-ink);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-      font-size: 12px;
-      line-height: 1.3;
-      letter-spacing: 0;
-      box-sizing: border-box;
-    }
-    html[dark] #${BAR_ID} {
-      --ut-bg: #19191b;
-      --ut-border: rgba(237, 237, 237, 0.08);
-      --ut-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-      --ut-ink: #ededed;
-      --ut-ink-2: #a1a1a6;
-      --ut-accent: #e5484d;
-      --ut-accent-fill: #d9383a;
-      --ut-accent-ink: #ffffff;
-      --ut-sec-bg: #232325;
-      --ut-sec-hover: #2c2c30;
-      --ut-sec-border: rgba(237, 237, 237, 0.14);
-      --ut-error: #fca5a5;
-    }
-    #${BAR_ID} .ut-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-    #${BAR_ID} .ut-mark {
-      width: 18px;
-      height: 18px;
-      flex-shrink: 0;
-      display: block;
-    }
-    #${BAR_ID} .ut-name {
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--ut-ink);
-      flex-shrink: 0;
-    }
-    #${BAR_ID} .ut-status {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 11px;
-      font-variant-numeric: tabular-nums;
-      color: var(--ut-ink-2);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    #${BAR_ID} .ut-status:empty {
-      display: none;
-    }
-    #${BAR_ID} .ut-status[data-tone="error"] {
-      font-family: inherit;
-      font-size: 12px;
-      color: var(--ut-error);
-    }
-    #${BAR_ID} .ut-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-    #${BAR_ID} .ut-btn {
-      appearance: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 32px;
-      padding: 0 16px;
-      border-radius: 8px;
-      border: 1px solid var(--ut-sec-border);
-      background: var(--ut-sec-bg);
-      color: var(--ut-ink);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 500;
-      line-height: 1;
-      letter-spacing: 0;
-      white-space: nowrap;
-      cursor: pointer;
-      transition-property: background-color, opacity, transform;
-      transition-duration: 140ms;
-      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    #${BAR_ID} .ut-btn[hidden] {
-      display: none;
-    }
-    #${BAR_ID} .ut-btn.is-primary {
-      border-color: transparent;
-      background: var(--ut-accent-fill);
-      color: var(--ut-accent-ink);
-    }
-    #${BAR_ID} .ut-btn:focus-visible {
-      outline: 2px solid var(--ut-accent);
-      outline-offset: 2px;
-    }
-    @media (hover: hover) {
-      #${BAR_ID} .ut-btn:hover:not(:disabled) {
-        background: var(--ut-sec-hover);
-      }
-      #${BAR_ID} .ut-btn.is-primary:hover:not(:disabled) {
-        background: var(--ut-accent-fill);
-        opacity: 0.92;
-      }
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      #${BAR_ID} .ut-btn:active:not(:disabled) {
-        transform: scale(0.98);
-      }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      #${BAR_ID} .ut-btn {
-        transition-duration: 0ms;
-      }
-    }
-  `;
-
   function ensureBarStyle(doc) {
     let style = doc.getElementById(STYLE_ID);
     if (style) return style;
@@ -307,51 +292,85 @@
     return style;
   }
 
-  function createLogoSvg(doc) {
+  function createIconSvg(doc, children) {
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = doc.createElementNS(svgNS, 'svg');
-    svg.setAttribute('class', 'ut-mark');
-    svg.setAttribute('viewBox', '0 0 128 128');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.5');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
     svg.setAttribute('aria-hidden', 'true');
-    const bg = doc.createElementNS(svgNS, 'rect');
-    bg.setAttribute('x', '4');
-    bg.setAttribute('y', '4');
-    bg.setAttribute('width', '120');
-    bg.setAttribute('height', '120');
-    bg.setAttribute('rx', '30');
-    bg.setAttribute('fill', '#18181b');
-    const rim = doc.createElementNS(svgNS, 'rect');
-    rim.setAttribute('x', '5');
-    rim.setAttribute('y', '5');
-    rim.setAttribute('width', '118');
-    rim.setAttribute('height', '118');
-    rim.setAttribute('rx', '29');
-    rim.setAttribute('fill', 'none');
-    rim.setAttribute('stroke', 'rgba(255,255,255,0.10)');
-    rim.setAttribute('stroke-width', '2');
-    const u = doc.createElementNS(svgNS, 'path');
-    u.setAttribute('d', 'M30 33 C30 31.3 31.3 30 33 30 H44 C45.7 30 47 31.3 47 33 V66 C47 75.9 54.6 84 64 84 C73.4 84 81 75.9 81 66 V33 C81 31.3 82.3 30 84 30 H95 C96.7 30 98 31.3 98 33 V66 C98 85.3 82.8 100 64 100 C45.2 100 30 85.3 30 66 Z');
-    u.setAttribute('fill', '#ededed');
-    const bar = doc.createElementNS(svgNS, 'rect');
-    bar.setAttribute('x', '54');
-    bar.setAttribute('y', '30');
-    bar.setAttribute('width', '20');
-    bar.setAttribute('height', '14');
-    bar.setAttribute('rx', '3.5');
-    bar.setAttribute('fill', '#e5484d');
-    svg.appendChild(bg);
-    svg.appendChild(rim);
-    svg.appendChild(u);
-    svg.appendChild(bar);
+    for (const [tag, attrs] of children) {
+      const el = doc.createElementNS(svgNS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+      svg.appendChild(el);
+    }
     return svg;
   }
 
-  function makeButton(doc, label, primary) {
-    const btn = doc.createElement('button');
-    btn.type = 'button';
-    btn.className = primary ? 'ut-btn is-primary' : 'ut-btn';
-    btn.textContent = label;
-    return btn;
+  function createSaveIcon(doc) {
+    return createIconSvg(doc, [
+      ['path', { d: 'M3.5 2.5 H12.5 V13.5 L8 10.7 L3.5 13.5 Z' }],
+    ]);
+  }
+
+  function createClearIcon(doc) {
+    return createIconSvg(doc, [
+      ['path', { d: 'M2.5 4.2 H13.5 M6 4.2 V2.8 H10 V4.2 M4.5 4.2 L5.1 13.2 H10.9 L11.5 4.2' }],
+    ]);
+  }
+
+  function isVisible(el) {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+
+  function findFirstVisible(root, selector) {
+    const list = root.querySelectorAll(selector);
+    for (const el of list) {
+      if (isVisible(el)) return el;
+    }
+    return null;
+  }
+
+  function findMountPoint(doc) {
+    const browse = doc.querySelector('ytd-browse[page-subtype="playlist"]');
+    if (!browse) return null;
+
+    const flexActions = findFirstVisible(browse, 'yt-flexible-actions-view-model');
+    if (flexActions && flexActions.parentElement) {
+      return { anchor: flexActions, kind: 'after' };
+    }
+
+    const playMenu = findFirstVisible(browse, 'ytd-playlist-header-renderer .play-menu');
+    if (playMenu && playMenu.parentElement) {
+      return { anchor: playMenu, kind: 'after' };
+    }
+
+    const primary = browse.querySelector('#primary');
+    if (primary) {
+      return { anchor: primary, kind: 'fallback' };
+    }
+
+    return null;
+  }
+
+  function isDarkTextColor(win, el) {
+    if (!el) return false;
+    const sample = el.querySelector('h1, yt-formatted-string#text, yt-dynamic-text-view-model') || el;
+    const raw = win.getComputedStyle(sample).color || '';
+    const m = raw.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+    if (!m) return false;
+    const r = Number(m[1]);
+    const g = Number(m[2]);
+    const b = Number(m[3]);
+    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return luminance < 0.5;
   }
 
   function createBarDom(doc) {
@@ -359,48 +378,52 @@
     const bar = doc.createElement('div');
     bar.id = BAR_ID;
 
-    const left = doc.createElement('div');
-    left.className = 'ut-left';
+    const row = doc.createElement('div');
+    row.className = 'ut-row';
 
-    const name = doc.createElement('span');
-    name.className = 'ut-name';
-    name.textContent = 'Untube';
+    const primaryBtn = doc.createElement('button');
+    primaryBtn.type = 'button';
+    primaryBtn.className = 'ut-btn';
+    primaryBtn.dataset.role = 'primary';
 
-    const status = doc.createElement('span');
+    const cancelBtn = doc.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'ut-btn';
+    cancelBtn.dataset.role = 'cancel';
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.hidden = true;
+
+    const progress = doc.createElement('span');
+    progress.className = 'ut-progress';
+    progress.dataset.role = 'progress';
+    progress.hidden = true;
+
+    const stopBtn = doc.createElement('button');
+    stopBtn.type = 'button';
+    stopBtn.className = 'ut-btn is-danger';
+    stopBtn.dataset.role = 'stop';
+    stopBtn.textContent = 'Stop';
+    stopBtn.hidden = true;
+
+    row.appendChild(primaryBtn);
+    row.appendChild(cancelBtn);
+    row.appendChild(progress);
+    row.appendChild(stopBtn);
+
+    const status = doc.createElement('div');
     status.className = 'ut-status';
     status.dataset.role = 'status';
 
-    left.appendChild(createLogoSvg(doc));
-    left.appendChild(name);
-    left.appendChild(status);
+    bar.appendChild(row);
+    bar.appendChild(status);
 
-    const actions = doc.createElement('div');
-    actions.className = 'ut-actions';
-
-    const primaryBtn = makeButton(doc, '', false);
-    primaryBtn.dataset.role = 'primary';
-
-    const cancelBtn = makeButton(doc, 'Cancel', false);
-    cancelBtn.dataset.role = 'cancel';
-    cancelBtn.hidden = true;
-
-    const stopBtn = makeButton(doc, 'Stop', true);
-    stopBtn.dataset.role = 'stop';
-    stopBtn.hidden = true;
-
-    actions.appendChild(cancelBtn);
-    actions.appendChild(stopBtn);
-    actions.appendChild(primaryBtn);
-
-    bar.appendChild(left);
-    bar.appendChild(actions);
-
-    return { bar, status, primaryBtn, cancelBtn, stopBtn };
+    return { bar, primaryBtn, cancelBtn, progress, stopBtn, status };
   }
 
   function createController({ doc, win }) {
     let activeMode = null;
     let barUi = null;
+    let mountKind = null;
     let running = false;
     let cancelRequested = false;
     let confirmArmed = false;
@@ -423,21 +446,28 @@
       }
     }
 
+    function setButtonContent(btn, icon, label) {
+      btn.textContent = '';
+      if (icon) btn.appendChild(icon);
+      btn.appendChild(doc.createTextNode(label));
+    }
+
     function renderIdle() {
       if (!barUi) return;
       clearConfirmTimer();
       confirmArmed = false;
+      barUi.progress.hidden = true;
+      barUi.progress.textContent = '';
       barUi.stopBtn.hidden = true;
       barUi.cancelBtn.hidden = true;
       barUi.primaryBtn.disabled = false;
       barUi.primaryBtn.hidden = false;
+      barUi.primaryBtn.className = 'ut-btn';
 
       if (activeMode === 'clear') {
-        barUi.primaryBtn.textContent = 'Clear Watch Later';
-        barUi.primaryBtn.className = 'ut-btn';
+        setButtonContent(barUi.primaryBtn, createClearIcon(doc), 'Clear Watch Later');
       } else if (activeMode === 'save') {
-        barUi.primaryBtn.textContent = 'Save all to Watch Later';
-        barUi.primaryBtn.className = 'ut-btn is-primary';
+        setButtonContent(barUi.primaryBtn, createSaveIcon(doc), 'Save all to Watch Later');
       }
     }
 
@@ -445,8 +475,9 @@
       if (!barUi) return;
       clearConfirmTimer();
       confirmArmed = true;
-      barUi.primaryBtn.textContent = 'Confirm clear';
-      barUi.primaryBtn.className = 'ut-btn is-primary';
+      setStatus('');
+      barUi.primaryBtn.className = 'ut-btn is-danger';
+      setButtonContent(barUi.primaryBtn, null, 'Confirm clear');
       barUi.cancelBtn.hidden = false;
       confirmTimer = win.setTimeout(() => {
         confirmTimer = null;
@@ -460,10 +491,12 @@
       if (!barUi) return;
       clearConfirmTimer();
       confirmArmed = false;
+      setStatus('');
       barUi.cancelBtn.hidden = true;
       barUi.primaryBtn.hidden = true;
+      barUi.progress.textContent = label;
+      barUi.progress.hidden = false;
       barUi.stopBtn.hidden = false;
-      setStatus(label);
     }
 
     function pluralVideos(n) {
@@ -535,7 +568,7 @@
           if (directItem) {
             directItem.click();
             saved++;
-            setStatus(`Saving ${saved} / ${totalSeen}`);
+            if (barUi) barUi.progress.textContent = `Saving ${saved} / ${totalSeen}`;
             await delay(win, STEP_DELAY_MS);
             continue;
           }
@@ -581,7 +614,7 @@
           }
           dismissOverlays(doc, win);
           saved++;
-          setStatus(`Saving ${saved} / ${totalSeen}`);
+          if (barUi) barUi.progress.textContent = `Saving ${saved} / ${totalSeen}`;
           await delay(win, STEP_DELAY_MS);
         }
 
@@ -649,7 +682,7 @@
           removeItem.click();
           await waitFor(win, () => !row.isConnected || getRows(doc).length < prevCount, REMOVE_WAIT_MS);
           removed++;
-          setStatus(`Removing ${removed}`);
+          if (barUi) barUi.progress.textContent = `Removing ${removed}`;
           await delay(win, STEP_DELAY_MS);
         }
 
@@ -679,6 +712,7 @@
       clearConfirmTimer();
       confirmArmed = false;
       activeMode = null;
+      mountKind = null;
       const existing = doc.getElementById(BAR_ID);
       if (existing) existing.remove();
       const style = doc.getElementById(STYLE_ID);
@@ -686,17 +720,43 @@
       barUi = null;
     }
 
+    function applyCardTone(anchor, kind) {
+      if (!barUi) return;
+      const ref = kind === 'after'
+        ? (anchor.closest('yt-page-header-view-model, ytd-playlist-header-renderer') || anchor)
+        : anchor;
+      const lightCard = isDarkTextColor(win, ref);
+      barUi.bar.classList.toggle('is-light-card', lightCard);
+      barUi.bar.classList.toggle('is-fallback', kind === 'fallback');
+    }
+
     function mount(mode) {
-      const primary = doc.querySelector('ytd-browse[page-subtype="playlist"] #primary');
-      if (!primary) return;
+      const target = findMountPoint(doc);
+      if (!target) return;
 
       const existing = doc.getElementById(BAR_ID);
-      if (existing && barUi && existing.parentElement === primary && activeMode === mode) {
-        return;
+      if (existing && barUi && activeMode === mode) {
+        if (target.kind === 'after' && existing.previousElementSibling === target.anchor) {
+          applyCardTone(target.anchor, target.kind);
+          return;
+        }
+        if (target.kind === 'fallback' && mountKind === 'fallback' && existing.parentElement === target.anchor) {
+          applyCardTone(target.anchor, target.kind);
+          return;
+        }
+        // Upgrade fallback placement into the left playlist card as soon as it renders.
+        if (target.kind === 'after') {
+          target.anchor.insertAdjacentElement('afterend', existing);
+          mountKind = target.kind;
+          applyCardTone(target.anchor, target.kind);
+          return;
+        }
       }
+
       if (existing) existing.remove();
 
       activeMode = mode;
+      mountKind = target.kind;
       barUi = createBarDom(doc);
       barUi.primaryBtn.addEventListener('click', handlePrimaryClick);
       barUi.cancelBtn.addEventListener('click', () => {
@@ -704,10 +764,15 @@
       });
       barUi.stopBtn.addEventListener('click', () => {
         cancelRequested = true;
-        setStatus('Stopping');
+        if (barUi) barUi.progress.textContent = 'Stopping';
       });
 
-      primary.insertBefore(barUi.bar, primary.firstChild);
+      if (target.kind === 'after') {
+        target.anchor.insertAdjacentElement('afterend', barUi.bar);
+      } else {
+        target.anchor.insertBefore(barUi.bar, target.anchor.firstChild);
+      }
+      applyCardTone(target.anchor, target.kind);
       renderIdle();
     }
 
