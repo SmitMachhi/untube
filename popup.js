@@ -22,7 +22,7 @@
     Object.freeze({ key: 'hideShorts', label: 'Shorts', icon: 'shorts' }),
     Object.freeze({ key: 'hideVideoSidebar', label: 'Video sidebar', icon: 'sidebar' }),
     Object.freeze({ key: 'hideComments', label: 'Comments', icon: 'comments' }),
-    Object.freeze({ key: 'hideAskAI', label: 'Ask YouTube & AI', icon: 'sparkle' }),
+    Object.freeze({ key: 'disableAutoplay', label: 'Stop autoplay', icon: 'autoplay' }),
     Object.freeze({ key: '__turbo__', label: 'Extra speed', icon: 'bolt' }),
   ]);
   const TURBO_FASTEST_KEYS = Object.freeze([
@@ -63,7 +63,10 @@
       ['path', { d: 'M9.5 3 V13' }],
     ],
     comments: [['path', { d: 'M2.5 4.5 A1.5 1.5 0 0 1 4 3 H12 A1.5 1.5 0 0 1 13.5 4.5 V9.5 A1.5 1.5 0 0 1 12 11 H6.5 L3 13.5 V11 H4 A1.5 1.5 0 0 1 2.5 9.5 Z' }]],
-    sparkle: [['path', { d: 'M8 2.5 L9.3 6.7 L13.5 8 L9.3 9.3 L8 13.5 L6.7 9.3 L2.5 8 L6.7 6.7 Z' }]],
+    autoplay: [
+      ['circle', { cx: '8', cy: '8', r: '5.5' }],
+      ['path', { d: 'M6.8 5.8 L10.2 8 L6.8 10.2 Z' }],
+    ],
     bolt: [['path', { d: 'M9 2 L3.5 9 H8 L7 14 L12.5 7 H8 Z' }]],
   });
 
@@ -119,7 +122,7 @@
     const distractionOpts = rules.OPTIONS.filter((o) => rules.getOptionGroup(o.key) === 'Distractions');
     const perfOpts = rules.OPTIONS.filter((o) => rules.getOptionGroup(o.key) === 'Performance');
     const turboOpts = rules.OPTIONS.filter((o) => rules.getOptionGroup(o.key) === 'Turbo');
-    const speedOpts = [...perfOpts, ...turboOpts];
+    const speedOpts = [...turboOpts, ...perfOpts];
     const optionByKey = new Map(rules.OPTIONS.map((opt) => [opt.key, opt]));
 
     const childrenByParent = new Map();
@@ -498,7 +501,7 @@
         if (query) {
           appendOptionList(fragment, speedOpts, query);
         } else {
-          appendOptionList(fragment, perfOpts, '');
+          appendOptionList(fragment, turboOpts, '');
           const divider = doc.createElement('div');
           divider.className = 'list-divider';
           divider.setAttribute('aria-hidden', 'true');
@@ -506,10 +509,10 @@
 
           const label = doc.createElement('div');
           label.className = 'section-label';
-          label.textContent = 'Extra speed';
+          label.textContent = 'Defaults';
           fragment.appendChild(label);
 
-          appendOptionList(fragment, turboOpts, '');
+          appendOptionList(fragment, perfOpts, '');
         }
       }
 
