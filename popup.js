@@ -2,15 +2,20 @@
  * Untube — popup.js
  *
  * Borderless Cockpit + drill-down popup driven solely by `Untube` in `rules.js`.
- * Single graphite canvas separated by 1px hairlines, tonal quick keys with a
- * matte red tally dot, monochrome switch rows, and instant search inside each
- * drill-down view.
+ * Features inline Preset dropdown, zero-footer compact layout, type-anywhere
+ * search across all 45 switches, auto-resume timer chips when paused, and a
+ * contextual Reload tab strip when a pruned section is restored.
  */
 (() => {
   'use strict';
 
   const LOG_PREFIX = '[Untube]';
   const THEME_KEY = 'popupTheme';
+  const RESUME_AT_KEY = 'resumeAt';
+  const PRUNABLE_KEYS = new Set(['hideComments', 'hideVideoSidebar', 'hideRecommended']);
+  const TURBO_TILE_HINT =
+    'Toggles 720p cap, 320p thumbnails, system fonts, instant menus, no Cast/miniplayer, and hides avatars';
+
   const QUICK_TILES = Object.freeze([
     Object.freeze({ key: 'hideHomeFeed', label: 'Home feed', icon: 'home' }),
     Object.freeze({ key: 'hideShorts', label: 'Shorts', icon: 'shorts' }),
@@ -89,12 +94,27 @@
     return svg;
   }
 
+  function isYouTubeTabUrl(urlString) {
+    if (typeof urlString !== 'string' || urlString.length === 0) return false;
+    try {
+      const u = new URL(urlString);
+      return u.origin === 'https://www.youtube.com' || u.origin === 'https://m.youtube.com';
+    } catch (_err) {
+      return false;
+    }
+  }
+
   function createPopupController({ browserAPI, doc, rules }) {
     const viewport = doc.getElementById('viewport');
+    const brandLink = doc.getElementById('brand-link');
     const powerBtn = doc.getElementById(rules.MASTER_KEY);
     const themeToggleBtn = doc.getElementById('theme-toggle');
     const statusBanner = doc.getElementById('status');
+    const reloadBar = doc.getElementById('reload-bar');
+    const reloadTabBtn = doc.getElementById('reload-tab');
     const pausedView = doc.getElementById('paused-view');
+    const pausedTitleEl = doc.getElementById('paused-title');
+    const timerRow = doc.getElementById('timer-row');
     const activeView = doc.getElementById('active-view');
     const resumeButton = doc.getElementById('resume');
     const presetWrap = doc.getElementById('preset-wrap');
@@ -104,9 +124,6 @@
     const presetMenu = doc.getElementById('preset-menu');
     const customResetBtn = doc.getElementById('custom-reset');
     const tilesContainer = doc.getElementById('tiles');
-    const clutterCountEl = doc.getElementById('clutter-count');
-    const speedCountEl = doc.getElementById('speed-count');
-    const versionEl = doc.getElementById('version');
 
     const subView = doc.getElementById('sub-view');
     const subBackBtn = doc.getElementById('sub-back');
@@ -120,6 +137,7 @@
     const perfOpts = rules.OPTIONS.filter((o) => rules.getOptionGroup(o.key) === 'Performance');
     const turboOpts = rules.OPTIONS.filter((o) => rules.getOptionGroup(o.key) === 'Turbo');
     const speedOpts = [...turboOpts, ...perfOpts];
+    const allOpts = [...distractionOpts, ...speedOpts];
     const optionByKey = new Map(rules.OPTIONS.map((opt) => [opt.key, opt]));
 
     const childrenByParent = new Map();
@@ -136,10 +154,15 @@
     const expandedParents = new Set();
 
     let currentSettings = rules.normalizeSettings(null);
+    let currentResumeAt = null;
     let currentTheme = null;
-    let activeDrill = null; // null | 'clutter' | 'speed'
+    let activeDrill = null; // null | 'clutter' | 'speed' | 'all'
+    let lastDrillTrigger = null;
+    let drillFocusTimer = null;
     let presetMenuOpen = false;
     let searchQuery = '';
+    let activeYouTubeTabId = null;
+    let needsReload = false;
 
     function getEffectiveTheme() {
       if (currentTheme === 'dark' || currentTheme === 'light') {
@@ -207,15 +230,6 @@
       return true;
     }
 
-    function countActive(list) {
-      if (!currentSettings[rules.MASTER_KEY]) return 0;
-      let count = 0;
-      for (const opt of list) {
-        if (currentSettings[opt.key]) count++;
-      }
-      return count;
-    }
-
     function buildDisabledReason(settings, opt) {
       if (!settings[rules.MASTER_KEY]) {
         return 'Paused while Untube is off';
@@ -232,6 +246,17 @@
         return `Hidden by ${parentLabel}`;
       }
       return '';
+    }
+
+    function buildTooltip(settings, opt) {
+      const hint = opt && opt.hint ? opt.hint : '';
+      const disabled = rules.isOptionDisabledInUi(settings, opt);
+      if (disabled) {
+        const reason = buildDisabledReason(settings, opt);
+        if (hint && reason) return `${hint} (${reason})`;
+        return reason || hint || (opt ? opt.label : '');
+      }
+      return hint || (opt ? opt.label : '');
     }
 
     function buildStaticChrome() {
@@ -358,17 +383,6 @@
         tileBtnByKey.set(tile.key, btn);
       }
       tilesContainer.appendChild(fragment);
-    }
-
-    function buildTooltip(settings, opt) {
-      const hint = opt && opt.hint ? opt.hint : '';
-      const disabled = rules.isOptionDisabledInUi(settings, opt);
-      if (disabled) {
-        const reason = buildDisabledReason(settings, opt);
-        if (hint && reason) return `${hint} (${reason})`;
-        return reason || hint || (opt ? opt.label : '');
-      }
-      return hint || (opt ? opt.label : '');
     }
 
     function createOptionRow(opt, isSub, visibleChildren) {
@@ -530,6 +544,14 @@
 
           appendOptionList(fragment, perfOpts, '');
         }
+      } else if (activeDrill === 'all') {
+        subListEl.classList.remove('has-parents');
+        appendOptionList(fragment, allOpts, query || ' ');
+        if (!query) {
+          fragment.textContent = '';
+          appendOptionList(fragment, allOpts, '');
+          subListEl.classList.add('has-parents');
+        }
       }
 
       subListEl.textContent = '';
@@ -561,9 +583,6 @@
       customResetBtn.hidden = !currentSettings[rules.MASTER_KEY] || isDefaultSettings(currentSettings);
     }
 
-    const TURBO_TILE_HINT =
-      'Toggles 720p cap, 320p thumbnails, system fonts, instant menus, no Cast/miniplayer, and hides avatars';
-
     function renderTiles() {
       const enabled = Boolean(currentSettings[rules.MASTER_KEY]);
       for (const tile of QUICK_TILES) {
@@ -593,88 +612,170 @@
       }
     }
 
-    function renderState(settings) {
+    function renderPausedTimer() {
+      const now = Date.now();
+      const activeTimer = currentResumeAt !== null && currentResumeAt > now ? currentResumeAt : null;
+      const minsLeft = activeTimer ? Math.max(1, Math.ceil((activeTimer - now) / 60000)) : null;
+
+      if (minsLeft !== null) {
+        pausedTitleEl.textContent = minsLeft >= 60 ? 'Resumes in 1h' : `Resumes in ${minsLeft}m`;
+      } else {
+        pausedTitleEl.textContent = 'Untube is paused';
+      }
+
+      for (const btn of timerRow.querySelectorAll('.timer-btn')) {
+        const targetMins = Number(btn.dataset.minutes);
+        const matches = minsLeft !== null && Math.abs(minsLeft - targetMins) <= 1;
+        btn.setAttribute('aria-pressed', String(matches));
+      }
+    }
+
+    function renderState(settings, resumeAt) {
       currentSettings = settings;
+      if (resumeAt !== undefined) {
+        currentResumeAt = typeof resumeAt === 'number' && Number.isFinite(resumeAt) ? resumeAt : null;
+      }
       const enabled = Boolean(settings[rules.MASTER_KEY]);
 
       if (!enabled) {
         closePresetMenu(false);
-      }
-      if (!enabled && activeDrill) {
-        activeDrill = null;
-        searchQuery = '';
-        subSearchInput.value = '';
+        if (drillFocusTimer !== null && doc.defaultView) {
+          doc.defaultView.clearTimeout(drillFocusTimer);
+          drillFocusTimer = null;
+        }
+        if (activeDrill) {
+          activeDrill = null;
+          searchQuery = '';
+          subSearchInput.value = '';
+          viewport.scrollLeft = 0;
+        }
       }
 
       powerBtn.setAttribute('aria-pressed', String(enabled));
-      powerBtn.title = enabled ? 'Pause Untube' : 'Turn on Untube';
+      powerBtn.title = enabled ? 'Pause Untube (Alt+Shift+U)' : 'Turn on Untube (Alt+Shift+U)';
       presetWrap.hidden = !enabled;
       pausedView.hidden = enabled;
       activeView.hidden = !enabled;
+      reloadBar.hidden = !needsReload;
 
-      const isDef = isDefaultSettings(settings);
-      resetButton.disabled = isDef;
-      customResetBtn.disabled = isDef;
+      resetButton.disabled = isDefaultSettings(settings);
 
       renderPresets();
       renderTiles();
-
-      clutterCountEl.textContent = `${countActive(distractionOpts)}/${distractionOpts.length}`;
-      speedCountEl.textContent = `${countActive(speedOpts)}/${speedOpts.length}`;
+      renderPausedTimer();
 
       viewport.classList.toggle('is-drilled', Boolean(activeDrill));
+      if (!activeDrill && viewport.scrollLeft !== 0) {
+        viewport.scrollLeft = 0;
+      }
       subView.setAttribute('aria-hidden', String(!activeDrill));
-      subTitleEl.textContent = activeDrill === 'speed' ? 'Speed & video' : 'Page clutter';
+      if (activeDrill === 'speed') subTitleEl.textContent = 'Speed & video';
+      else if (activeDrill === 'all') subTitleEl.textContent = 'Search';
+      else subTitleEl.textContent = 'Page clutter';
 
       if (activeDrill) {
         renderSubList();
       }
     }
 
-    function openDrill(target) {
+    function openDrill(target, initialQuery) {
       if (!currentSettings[rules.MASTER_KEY]) return;
       closePresetMenu(false);
+      lastDrillTrigger = target === 'all' ? null : target;
       activeDrill = target;
-      searchQuery = '';
-      subSearchInput.value = '';
+      searchQuery = typeof initialQuery === 'string' ? initialQuery : '';
+      subSearchInput.value = searchQuery;
       subListEl.scrollTop = 0;
       renderState(currentSettings);
       const win = doc.defaultView;
       if (win) {
-        win.setTimeout(() => subSearchInput.focus(), 60);
+        if (drillFocusTimer !== null) {
+          win.clearTimeout(drillFocusTimer);
+        }
+        drillFocusTimer = win.setTimeout(() => {
+          drillFocusTimer = null;
+          if (!activeDrill) return;
+          subSearchInput.focus();
+          const len = subSearchInput.value.length;
+          try {
+            subSearchInput.setSelectionRange(len, len);
+          } catch (_err) {
+            // Some input types may ignore selection range.
+          }
+        }, 40);
       }
     }
 
     function closeDrill() {
-      const prev = activeDrill;
-      if (!prev) return;
+      if (drillFocusTimer !== null && doc.defaultView) {
+        doc.defaultView.clearTimeout(drillFocusTimer);
+        drillFocusTimer = null;
+      }
+      if (!activeDrill) return;
+      const triggerName = lastDrillTrigger;
       activeDrill = null;
+      lastDrillTrigger = null;
       searchQuery = '';
       subSearchInput.value = '';
+      viewport.scrollLeft = 0;
       renderState(currentSettings);
-      const trigger = doc.querySelector(`[data-drill="${prev}"]`);
-      if (trigger) {
-        trigger.focus();
+      if (triggerName) {
+        const trigger = doc.querySelector(`[data-drill="${triggerName}"]`);
+        if (trigger) {
+          trigger.focus();
+        }
+      } else if (doc.activeElement === subSearchInput) {
+        subSearchInput.blur();
       }
     }
 
     async function loadSettings() {
       try {
-        const raw = await browserAPI.storage.local.get(rules.getOptionKeys());
+        const keys = [...rules.getOptionKeys(), RESUME_AT_KEY];
+        const raw = await browserAPI.storage.local.get(keys);
         clearError();
-        renderState(rules.normalizeSettings(raw));
+        renderState(rules.normalizeSettings(raw), raw ? raw[RESUME_AT_KEY] : null);
       } catch (err) {
         console.error(`${LOG_PREFIX} Failed to read settings:`, err);
         showError('Could not load settings');
       }
     }
 
-    async function applySettingsPatch(patch) {
-      const nextSettings = rules.normalizeSettings({ ...currentSettings, ...patch });
-      renderState(nextSettings);
+    function didRestorePrunedSection(prev, next) {
+      if (!prev.pruneDom || activeYouTubeTabId === null) return false;
+      if (prev[rules.MASTER_KEY] && !next[rules.MASTER_KEY]) {
+        for (const k of PRUNABLE_KEYS) {
+          if (prev[k]) return true;
+        }
+        return false;
+      }
+      if (next[rules.MASTER_KEY]) {
+        for (const k of PRUNABLE_KEYS) {
+          if (prev[k] && !next[k]) return true;
+        }
+      }
+      return false;
+    }
+
+    async function applySettingsPatch(patch, extraStoragePatch) {
+      const prevSettings = currentSettings;
+      const nextSettings = rules.normalizeSettings({ ...prevSettings, ...patch });
+      if (didRestorePrunedSection(prevSettings, nextSettings)) {
+        needsReload = true;
+      }
+
+      const storagePayload = extraStoragePatch ? { ...patch, ...extraStoragePatch } : { ...patch };
+      const nextResumeAt = Object.prototype.hasOwnProperty.call(storagePayload, RESUME_AT_KEY)
+        ? storagePayload[RESUME_AT_KEY]
+        : (nextSettings[rules.MASTER_KEY] ? null : currentResumeAt);
+      if (nextSettings[rules.MASTER_KEY]) {
+        storagePayload[RESUME_AT_KEY] = null;
+      }
+
+      renderState(nextSettings, nextResumeAt);
 
       try {
-        await browserAPI.storage.local.set(patch);
+        await browserAPI.storage.local.set(storagePayload);
         clearError();
       } catch (err) {
         console.error(`${LOG_PREFIX} Failed to save settings:`, err);
@@ -683,37 +784,73 @@
       }
     }
 
+    async function detectActiveYouTubeTab() {
+      try {
+        if (!browserAPI.tabs || typeof browserAPI.tabs.query !== 'function') return;
+        const tabs = await browserAPI.tabs.query({ active: true, currentWindow: true });
+        const tab = tabs && tabs[0];
+        if (tab && typeof tab.id === 'number' && isYouTubeTabUrl(tab.url)) {
+          activeYouTubeTabId = tab.id;
+        }
+      } catch (_err) {
+        activeYouTubeTabId = null;
+      }
+    }
+
     async function start() {
       try {
         const manifest = browserAPI.runtime && browserAPI.runtime.getManifest
           ? browserAPI.runtime.getManifest()
           : null;
-        if (manifest && manifest.version && versionEl) {
-          versionEl.textContent = `v${manifest.version}`;
+        if (manifest && manifest.version && brandLink) {
+          brandLink.title = `Untube v${manifest.version}`;
         }
       } catch (_err) {
-        // Keep static fallback text.
+        // Keep static fallback title.
       }
 
       buildStaticChrome();
       buildPresets();
       buildTiles();
       renderTheme();
-      renderState(currentSettings);
+      renderState(currentSettings, null);
 
       themeToggleBtn.addEventListener('click', toggleTheme);
       powerBtn.addEventListener('click', () => {
-        applySettingsPatch({ [rules.MASTER_KEY]: !currentSettings[rules.MASTER_KEY] });
+        const nextEnabled = !currentSettings[rules.MASTER_KEY];
+        applySettingsPatch({ [rules.MASTER_KEY]: nextEnabled }, { [RESUME_AT_KEY]: null });
       });
       resumeButton.addEventListener('click', () => {
-        applySettingsPatch({ [rules.MASTER_KEY]: true });
+        applySettingsPatch({ [rules.MASTER_KEY]: true }, { [RESUME_AT_KEY]: null });
       });
       resetButton.addEventListener('click', () => {
-        applySettingsPatch({ ...rules.DEFAULTS });
+        applySettingsPatch({ ...rules.DEFAULTS }, { [RESUME_AT_KEY]: null });
       });
       customResetBtn.addEventListener('click', () => {
-        applySettingsPatch({ ...rules.DEFAULTS });
+        applySettingsPatch({ ...rules.DEFAULTS }, { [RESUME_AT_KEY]: null });
       });
+
+      reloadTabBtn.addEventListener('click', async () => {
+        const tabId = activeYouTubeTabId;
+        needsReload = false;
+        renderState(currentSettings);
+        if (tabId !== null && browserAPI.tabs && typeof browserAPI.tabs.reload === 'function') {
+          try {
+            await browserAPI.tabs.reload(tabId);
+          } catch (err) {
+            console.error(`${LOG_PREFIX} Failed to reload tab:`, err);
+          }
+        }
+      });
+
+      for (const btn of timerRow.querySelectorAll('.timer-btn')) {
+        btn.addEventListener('click', () => {
+          const mins = Number(btn.dataset.minutes);
+          const alreadySelected = btn.getAttribute('aria-pressed') === 'true';
+          const nextResumeAt = alreadySelected ? null : Date.now() + mins * 60000;
+          applySettingsPatch({ [rules.MASTER_KEY]: false }, { [RESUME_AT_KEY]: nextResumeAt });
+        });
+      }
 
       presetTrigger.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -731,7 +868,7 @@
       });
 
       for (const btn of doc.querySelectorAll('[data-drill]')) {
-        btn.addEventListener('click', () => openDrill(btn.dataset.drill));
+        btn.addEventListener('click', () => openDrill(btn.dataset.drill, ''));
       }
       subBackBtn.addEventListener('click', closeDrill);
       subSearchInput.addEventListener('input', () => {
@@ -756,10 +893,30 @@
             items[next].focus();
             return;
           }
+          return;
         }
-        if (e.key === 'Escape' && activeDrill) {
+
+        if (activeDrill) {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            closeDrill();
+          }
+          return;
+        }
+
+        if (!currentSettings[rules.MASTER_KEY]) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const target = e.target;
+        const tag = target && target.tagName ? target.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable)) {
+          return;
+        }
+        if (e.key === '/') {
           e.preventDefault();
-          closeDrill();
+          openDrill('all', '');
+        } else if (typeof e.key === 'string' && e.key.length === 1 && /\S/.test(e.key)) {
+          e.preventDefault();
+          openDrill('all', e.key);
         }
       });
 
@@ -768,12 +925,14 @@
         if (Object.prototype.hasOwnProperty.call(changes, THEME_KEY)) {
           loadTheme();
         }
-        if (rules.getOptionKeys().some((k) => Object.prototype.hasOwnProperty.call(changes, k))) {
+        const watchedKeys = [...rules.getOptionKeys(), RESUME_AT_KEY];
+        if (watchedKeys.some((k) => Object.prototype.hasOwnProperty.call(changes, k))) {
           loadSettings();
         }
       });
 
       await loadTheme();
+      await detectActiveYouTubeTab();
       await loadSettings();
     }
 

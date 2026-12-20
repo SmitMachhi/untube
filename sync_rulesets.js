@@ -3,8 +3,9 @@
  *
  * MV3 background service worker (Chrome/Brave) / background script (Firefox).
  * Seeds missing default settings on install without overwriting existing user
- * choices, and keeps dynamic declarativeNetRequest rules aligned with
- * `Untube.buildNetworkRules(settings)`.
+ * choices, keeps dynamic declarativeNetRequest rules aligned with
+ * `Untube.buildNetworkRules(settings)`, dims the toolbar icon while paused,
+ * manages auto-resume alarms, and handles the Alt+Shift+U shortcut.
  *
  * Honest limits:
  * - Client-side SPA clicks/navigation on YouTube are handled by `untube.js`.
@@ -18,6 +19,18 @@ if (typeof globalThis.Untube === 'undefined' && typeof importScripts === 'functi
   'use strict';
 
   const LOG_PREFIX = '[Untube]';
+  const RESUME_AT_KEY = 'resumeAt';
+  const RESUME_ALARM = 'untube-auto-resume';
+  const ACTIVE_ICONS = Object.freeze({
+    16: 'icons/untube_16.png',
+    32: 'icons/untube.png',
+    128: 'icons/untube_128.png',
+  });
+  const PAUSED_ICONS = Object.freeze({
+    16: 'icons/untube_paused_16.png',
+    32: 'icons/untube_paused.png',
+    128: 'icons/untube_paused_128.png',
+  });
 
   async function seedMissingDefaults(browserAPI, rules) {
     try {
@@ -58,6 +71,51 @@ if (typeof globalThis.Untube === 'undefined' && typeof importScripts === 'functi
     }
   }
 
+  async function syncActionBadgeAndAlarm(browserAPI, rules) {
+    try {
+      const stored = await browserAPI.storage.local.get([rules.MASTER_KEY, RESUME_AT_KEY]);
+      const enabled = typeof stored[rules.MASTER_KEY] === 'boolean'
+        ? stored[rules.MASTER_KEY]
+        : rules.DEFAULTS[rules.MASTER_KEY];
+      const resumeAt = typeof stored[RESUME_AT_KEY] === 'number' && Number.isFinite(stored[RESUME_AT_KEY])
+        ? stored[RESUME_AT_KEY]
+        : null;
+
+      if (!enabled && resumeAt !== null && resumeAt <= Date.now()) {
+        await browserAPI.storage.local.set({ [rules.MASTER_KEY]: true, [RESUME_AT_KEY]: null });
+        return;
+      }
+
+      if (browserAPI.action) {
+        if (typeof browserAPI.action.setIcon === 'function') {
+          await browserAPI.action.setIcon({ path: enabled ? ACTIVE_ICONS : PAUSED_ICONS });
+        }
+        if (typeof browserAPI.action.setTitle === 'function') {
+          let title = 'Untube';
+          if (!enabled) {
+            if (resumeAt !== null && resumeAt > Date.now()) {
+              const mins = Math.max(1, Math.ceil((resumeAt - Date.now()) / 60000));
+              title = `Untube (resumes in ${mins}m)`;
+            } else {
+              title = 'Untube (paused)';
+            }
+          }
+          await browserAPI.action.setTitle({ title });
+        }
+      }
+
+      if (browserAPI.alarms) {
+        if (!enabled && resumeAt !== null && resumeAt > Date.now()) {
+          browserAPI.alarms.create(RESUME_ALARM, { when: resumeAt });
+        } else {
+          await browserAPI.alarms.clear(RESUME_ALARM);
+        }
+      }
+    } catch (err) {
+      console.error(`${LOG_PREFIX} Failed to sync icon/alarm:`, err);
+    }
+  }
+
   const rules = globalThis.Untube;
   if (!rules) {
     console.error(`${LOG_PREFIX} rules.js must load before sync_rulesets.js.`);
@@ -83,11 +141,14 @@ if (typeof globalThis.Untube === 'undefined' && typeof importScripts === 'functi
   }
 
   browserAPI.runtime.onInstalled.addListener(() => {
-    seedMissingDefaults(browserAPI, rules).then(() => enqueueSync());
+    seedMissingDefaults(browserAPI, rules)
+      .then(() => enqueueSync())
+      .then(() => syncActionBadgeAndAlarm(browserAPI, rules));
   });
 
   browserAPI.runtime.onStartup.addListener(() => {
     enqueueSync();
+    syncActionBadgeAndAlarm(browserAPI, rules);
   });
 
   browserAPI.storage.onChanged.addListener((changes, areaName) => {
@@ -95,5 +156,34 @@ if (typeof globalThis.Untube === 'undefined' && typeof importScripts === 'functi
     if (rules.NETWORK_OPTION_KEYS.some((key) => Object.prototype.hasOwnProperty.call(changes, key))) {
       enqueueSync();
     }
+    if (
+      Object.prototype.hasOwnProperty.call(changes, rules.MASTER_KEY) ||
+      Object.prototype.hasOwnProperty.call(changes, RESUME_AT_KEY)
+    ) {
+      syncActionBadgeAndAlarm(browserAPI, rules);
+    }
   });
+
+  if (browserAPI.alarms && browserAPI.alarms.onAlarm) {
+    browserAPI.alarms.onAlarm.addListener((alarm) => {
+      if (alarm && alarm.name === RESUME_ALARM) {
+        browserAPI.storage.local.set({ [rules.MASTER_KEY]: true, [RESUME_AT_KEY]: null });
+      }
+    });
+  }
+
+  if (browserAPI.commands && browserAPI.commands.onCommand) {
+    browserAPI.commands.onCommand.addListener(async (command) => {
+      if (command !== 'toggle-untube') return;
+      try {
+        const stored = await browserAPI.storage.local.get([rules.MASTER_KEY]);
+        const current = typeof stored[rules.MASTER_KEY] === 'boolean'
+          ? stored[rules.MASTER_KEY]
+          : rules.DEFAULTS[rules.MASTER_KEY];
+        await browserAPI.storage.local.set({ [rules.MASTER_KEY]: !current, [RESUME_AT_KEY]: null });
+      } catch (err) {
+        console.error(`${LOG_PREFIX} Failed to toggle Untube via shortcut:`, err);
+      }
+    });
+  }
 })();

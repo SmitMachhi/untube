@@ -122,7 +122,7 @@
     .viewport {
       position: relative;
       overflow: hidden;
-      min-height: 348px;
+      min-height: 312px;
       background: var(--canvas);
     }
 
@@ -136,7 +136,7 @@
 
     .view-main {
       position: relative;
-      min-height: 348px;
+      min-height: 312px;
       transform: translateX(0);
       opacity: 1;
     }
@@ -151,12 +151,16 @@
       position: absolute;
       inset: 0;
       transform: translateX(100%);
+      visibility: hidden;
       pointer-events: none;
+      transition: transform var(--dur-slide) var(--ease-slide), opacity var(--dur-slide) var(--ease-slide), visibility 0ms linear var(--dur-slide);
     }
 
     .viewport.is-drilled .view-sub {
       transform: translateX(0);
+      visibility: visible;
       pointer-events: auto;
+      transition: transform var(--dur-slide) var(--ease-slide), opacity var(--dur-slide) var(--ease-slide), visibility 0ms linear 0ms;
     }
 
     /* Header */
@@ -176,6 +180,17 @@
       align-items: center;
       gap: 8px;
       min-width: 0;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: inherit;
+      text-decoration: none;
+      border-radius: 6px;
+      flex-shrink: 0;
+      transition: opacity var(--dur-fast) var(--ease-fast);
     }
 
     .brand-mark {
@@ -265,7 +280,44 @@
       font-size: 12px;
     }
 
-    /* Paused view — flat on canvas */
+    /* One-click Reload tab strip (shown only when un-hiding a pruned section) */
+    .reload-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      height: 36px;
+      padding: 0 12px 0 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--hairline);
+      flex-shrink: 0;
+    }
+
+    .reload-text {
+      font-size: 12px;
+      color: var(--ink-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .reload-btn {
+      appearance: none;
+      height: 24px;
+      padding: 0 10px;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 6px;
+      background: var(--canvas);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color var(--dur-fast) var(--ease-fast), transform var(--dur-fast) var(--ease-fast);
+    }
+
+    /* Paused view — flat on canvas with auto-resume timer */
     .paused-view {
       flex: 1;
       display: flex;
@@ -297,6 +349,40 @@
       font-weight: 500;
       cursor: pointer;
       transition: opacity var(--dur-fast) var(--ease-fast), transform var(--dur-fast) var(--ease-fast);
+    }
+
+    .timer-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .timer-label {
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-right: 4px;
+    }
+
+    .timer-btn {
+      appearance: none;
+      height: 26px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: background-color var(--dur-fast) var(--ease-fast), color var(--dur-fast) var(--ease-fast), transform var(--dur-fast) var(--ease-fast);
+    }
+
+    .timer-btn[aria-pressed="true"] {
+      background: var(--accent-soft);
+      color: var(--accent);
     }
 
     .active-view {
@@ -519,7 +605,6 @@
     .nav-row-right {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
       color: var(--ink-3);
     }
 
@@ -540,30 +625,6 @@
 
     .mono-count.is-on {
       color: var(--ink-2);
-    }
-
-    /* Footer */
-    footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      height: 36px;
-      margin-top: auto;
-      padding: 0 16px;
-      border-top: 1px solid var(--hairline);
-      font-size: 11px;
-      color: var(--ink-3);
-      flex-shrink: 0;
-    }
-
-    #version {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 11px;
-      font-variant-numeric: tabular-nums;
-      color: inherit;
-      text-decoration: none;
-      border-radius: 4px;
-      transition: color var(--dur-fast) var(--ease-fast);
     }
 
     /* Drill-down sub view */
@@ -885,7 +946,16 @@
         opacity: 0.92;
       }
 
-      #version:hover {
+      .brand-link:hover {
+        opacity: 0.85;
+      }
+
+      .reload-btn:hover {
+        background: var(--surface-hover);
+      }
+
+      .timer-btn:hover:not([aria-pressed="true"]) {
+        background: var(--surface-hover);
         color: var(--ink);
       }
     }
@@ -896,6 +966,8 @@
       .preset-trigger:active,
       .tile:active:not(:disabled),
       .nav-row:active,
+      .reload-btn:active,
+      .timer-btn:active,
       #resume:active {
         transform: scale(0.98);
       }
@@ -913,13 +985,15 @@
     <div class="view view-main">
       <header>
         <div class="brand">
-          <svg class="brand-mark" viewBox="0 0 128 128" aria-hidden="true">
-            <rect x="4" y="4" width="120" height="120" rx="30" fill="#18181b"/>
-            <rect x="5" y="5" width="118" height="118" rx="29" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="2"/>
-            <path d="M30 33 C30 31.3 31.3 30 33 30 H44 C45.7 30 47 31.3 47 33 V66 C47 75.9 54.6 84 64 84 C73.4 84 81 75.9 81 66 V33 C81 31.3 82.3 30 84 30 H95 C96.7 30 98 31.3 98 33 V66 C98 85.3 82.8 100 64 100 C45.2 100 30 85.3 30 66 Z" fill="#ededed"/>
-            <rect x="54" y="30" width="20" height="14" rx="3.5" fill="#e5484d"/>
-          </svg>
-          <h1>Untube</h1>
+          <a id="brand-link" class="brand-link" href="https://github.com/SmitMachhi/untube" target="_blank" rel="noopener noreferrer" title="Untube v1.0.0">
+            <svg class="brand-mark" viewBox="0 0 128 128" aria-hidden="true">
+              <rect x="4" y="4" width="120" height="120" rx="30" fill="#18181b"/>
+              <rect x="5" y="5" width="118" height="118" rx="29" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="2"/>
+              <path d="M30 33 C30 31.3 31.3 30 33 30 H44 C45.7 30 47 31.3 47 33 V66 C47 75.9 54.6 84 64 84 C73.4 84 81 75.9 81 66 V33 C81 31.3 82.3 30 84 30 H95 C96.7 30 98 31.3 98 33 V66 C98 85.3 82.8 100 64 100 C45.2 100 30 85.3 30 66 Z" fill="#ededed"/>
+              <rect x="54" y="30" width="20" height="14" rx="3.5" fill="#e5484d"/>
+            </svg>
+            <h1>Untube</h1>
+          </a>
           <div id="preset-wrap" class="preset-wrap">
             <button type="button" id="preset-trigger" class="preset-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="preset-menu" aria-label="Preset">
               <span id="preset-label">Clean</span>
@@ -929,16 +1003,28 @@
           </div>
         </div>
         <div class="header-actions">
+          <button type="button" id="custom-reset" class="icon-btn" aria-label="Reset to defaults" title="Reset to defaults" hidden></button>
           <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch theme"></button>
           <button type="button" id="enabled" class="power-btn" aria-pressed="true" aria-label="Toggle Untube"></button>
         </div>
       </header>
 
+      <div id="reload-bar" class="reload-bar" hidden>
+        <span class="reload-text">Reload tab to show</span>
+        <button type="button" id="reload-tab" class="reload-btn">Reload</button>
+      </div>
+
       <div id="status" class="status" role="alert" hidden></div>
 
       <section id="paused-view" class="paused-view" hidden>
-        <p class="paused-title">Untube is paused</p>
+        <p id="paused-title" class="paused-title">Untube is paused</p>
         <button type="button" id="resume">Turn on</button>
+        <div id="timer-row" class="timer-row" role="group" aria-label="Auto-resume timer">
+          <span class="timer-label">Resume in</span>
+          <button type="button" class="timer-btn" data-minutes="10" aria-pressed="false">10m</button>
+          <button type="button" class="timer-btn" data-minutes="30" aria-pressed="false">30m</button>
+          <button type="button" class="timer-btn" data-minutes="60" aria-pressed="false">1h</button>
+        </div>
       </section>
 
       <div id="active-view" class="active-view">
@@ -950,24 +1036,17 @@
           <button type="button" class="nav-row" data-drill="clutter">
             <span>Page clutter</span>
             <span class="nav-row-right">
-              <span id="clutter-count" class="mono-count"></span>
               <span class="nav-chevron" aria-hidden="true"></span>
             </span>
           </button>
           <button type="button" class="nav-row" data-drill="speed">
             <span>Speed &amp; video</span>
             <span class="nav-row-right">
-              <span id="speed-count" class="mono-count"></span>
               <span class="nav-chevron" aria-hidden="true"></span>
             </span>
           </button>
         </nav>
       </div>
-
-      <footer>
-        <a id="version" href="https://github.com/SmitMachhi/untube" target="_blank" rel="noopener noreferrer">v1.0.0</a>
-        <button type="button" id="custom-reset" class="icon-btn" aria-label="Reset to defaults" title="Reset to defaults" hidden></button>
-      </footer>
     </div>
 
     <div id="sub-view" class="view view-sub" aria-hidden="true">

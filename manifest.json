@@ -10,6 +10,7 @@
   },
   "permissions": [
     "storage",
+    "alarms",
     "declarativeNetRequest",
     "declarativeNetRequestWithHostAccess"
   ],
@@ -27,6 +28,15 @@
     },
     "default_title": "Untube",
     "default_popup": "popup.html"
+  },
+  "commands": {
+    "toggle-untube": {
+      "suggested_key": {
+        "default": "Alt+Shift+U",
+        "mac": "Alt+Shift+U"
+      },
+      "description": "Pause or resume Untube"
+    }
   },
   "background": {
     "service_worker": "sync_rulesets.js",
