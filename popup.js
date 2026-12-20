@@ -52,6 +52,9 @@
       ['path', { d: 'M3.5 7.5 A4.8 4.8 0 1 1 4.6 11.2' }],
       ['path', { d: 'M3.5 3.8 V7.5 H7.2' }],
     ],
+    github: [
+      ['path', { d: 'M6 12.6 C3.2 13.4 3.2 11.2 2 10.9 M10 14 V11.5 C10 10.7 9.7 10.1 9.2 9.7 C11.4 9.5 13.5 8.7 13.5 5.4 C13.5 4.5 13.2 3.7 12.6 3.1 C12.9 2.4 12.9 1.6 12.5 1 C12.5 1 11.7 0.8 10.1 1.9 C8.7 1.5 7.3 1.5 5.9 1.9 C4.3 0.8 3.5 1 3.5 1 C3.1 1.6 3.1 2.4 3.4 3.1 C2.8 3.7 2.5 4.5 2.5 5.4 C2.5 8.7 4.6 9.5 6.8 9.7 C6.3 10.1 6 10.7 6 11.5 V14' }],
+    ],
     search: [
       ['circle', { cx: '7', cy: '7', r: '4.2' }],
       ['path', { d: 'M10.2 10.2 L13.5 13.5' }],
@@ -107,6 +110,7 @@
   function createPopupController({ browserAPI, doc, rules }) {
     const viewport = doc.getElementById('viewport');
     const brandLink = doc.getElementById('brand-link');
+    const repoLink = doc.getElementById('repo-link');
     const powerBtn = doc.getElementById(rules.MASTER_KEY);
     const themeToggleBtn = doc.getElementById('theme-toggle');
     const statusBanner = doc.getElementById('status');
@@ -278,6 +282,11 @@
 
       customResetBtn.textContent = '';
       customResetBtn.appendChild(createIconSvg(doc, 'reset'));
+
+      if (repoLink) {
+        repoLink.textContent = '';
+        repoLink.appendChild(createIconSvg(doc, 'github'));
+      }
 
       resetButton.textContent = '';
       resetButton.appendChild(createIconSvg(doc, 'reset'));
@@ -802,8 +811,9 @@
         const manifest = browserAPI.runtime && browserAPI.runtime.getManifest
           ? browserAPI.runtime.getManifest()
           : null;
-        if (manifest && manifest.version && brandLink) {
-          brandLink.title = `Untube v${manifest.version}`;
+        if (manifest && manifest.version) {
+          if (brandLink) brandLink.title = `Untube v${manifest.version}`;
+          if (repoLink) repoLink.title = `GitHub · v${manifest.version}`;
         }
       } catch (_err) {
         // Keep static fallback title.
