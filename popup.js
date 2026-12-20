@@ -165,10 +165,9 @@
       const effective = getEffectiveTheme();
       themeToggleBtn.textContent = '';
       themeToggleBtn.appendChild(createIconSvg(doc, effective === 'dark' ? 'sun' : 'moon'));
-      themeToggleBtn.setAttribute(
-        'aria-label',
-        effective === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
-      );
+      const themeLabel = effective === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+      themeToggleBtn.setAttribute('aria-label', themeLabel);
+      themeToggleBtn.title = themeLabel;
     }
 
     async function loadTheme() {
@@ -254,6 +253,7 @@
 
       presetChevronEl.textContent = '';
       presetChevronEl.appendChild(createIconSvg(doc, 'chevDown'));
+      presetTrigger.title = 'Choose a preset';
 
       for (const slot of doc.querySelectorAll('.nav-chevron')) {
         slot.textContent = '';
@@ -358,6 +358,17 @@
       tilesContainer.appendChild(fragment);
     }
 
+    function buildTooltip(settings, opt) {
+      const hint = opt && opt.hint ? opt.hint : '';
+      const disabled = rules.isOptionDisabledInUi(settings, opt);
+      if (disabled) {
+        const reason = buildDisabledReason(settings, opt);
+        if (hint && reason) return `${hint} (${reason})`;
+        return reason || hint || (opt ? opt.label : '');
+      }
+      return hint || (opt ? opt.label : '');
+    }
+
     function createOptionRow(opt, isSub, visibleChildren) {
       const disabled = rules.isOptionDisabledInUi(currentSettings, opt);
       const checked = Boolean(currentSettings[opt.key]);
@@ -365,7 +376,7 @@
       row.className = isSub ? 'row is-sub' : 'row';
       row.dataset.key = opt.key;
       if (disabled) row.classList.add('is-disabled');
-      const tip = disabled ? buildDisabledReason(currentSettings, opt) : (opt.hint || '');
+      const tip = buildTooltip(currentSettings, opt);
       if (tip) {
         row.title = tip;
       }
@@ -435,6 +446,9 @@
       sw.className = 'switch-btn';
       sw.setAttribute('aria-checked', String(checked));
       sw.setAttribute('aria-label', opt.label);
+      if (tip) {
+        sw.title = tip;
+      }
       sw.disabled = disabled;
       sw.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -545,6 +559,9 @@
       customResetBtn.hidden = !currentSettings[rules.MASTER_KEY] || isDefaultSettings(currentSettings);
     }
 
+    const TURBO_TILE_HINT =
+      'Toggles 720p cap, 320p thumbnails, system fonts, instant menus, no Cast/miniplayer, and hides avatars';
+
     function renderTiles() {
       const enabled = Boolean(currentSettings[rules.MASTER_KEY]);
       for (const tile of QUICK_TILES) {
@@ -556,7 +573,7 @@
           const allOn = enabled && turboOn === TURBO_FASTEST_KEYS.length;
           btn.setAttribute('aria-checked', String(allOn));
           btn.disabled = !enabled;
-          btn.title = '';
+          btn.title = enabled ? TURBO_TILE_HINT : `${TURBO_TILE_HINT} (Paused while Untube is off)`;
           if (enabled && turboOn > 0 && turboOn < TURBO_FASTEST_KEYS.length) {
             partialEl.hidden = false;
             partialEl.textContent = `${turboOn}/${TURBO_FASTEST_KEYS.length}`;
@@ -568,7 +585,7 @@
           const disabled = rules.isOptionDisabledInUi(currentSettings, opt);
           btn.setAttribute('aria-checked', String(enabled && Boolean(currentSettings[tile.key])));
           btn.disabled = disabled;
-          btn.title = disabled ? buildDisabledReason(currentSettings, opt) : (opt && opt.hint ? opt.hint : '');
+          btn.title = buildTooltip(currentSettings, opt);
           partialEl.hidden = true;
         }
       }
@@ -588,6 +605,7 @@
       }
 
       powerBtn.setAttribute('aria-pressed', String(enabled));
+      powerBtn.title = enabled ? 'Pause Untube' : 'Turn on Untube';
       presetWrap.hidden = !enabled;
       pausedView.hidden = enabled;
       activeView.hidden = !enabled;

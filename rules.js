@@ -36,6 +36,7 @@
       key: 'hideHomeFeed',
       section: 'Distractions',
       label: 'Home feed',
+      hint: 'Hides the video grid on the YouTube home page',
       pages: ['home', 'core'],
       defaultValue: true,
       paths: ['/'],
@@ -51,6 +52,7 @@
     {
       key: 'redirectToSubscriptions',
       label: 'Go to Subscriptions instead',
+      hint: 'Opens your Subscriptions feed whenever you visit Home or Trending',
       pages: ['home', 'core'],
       parent: 'hideHomeFeed',
       parentMode: 'requires',
@@ -60,6 +62,7 @@
     {
       key: 'hideShorts',
       label: 'Shorts',
+      hint: 'Hides Shorts from the sidebar, home feed, search, and channel tabs',
       pages: ['home', 'search', 'core'],
       defaultValue: true,
       css: [
@@ -87,6 +90,7 @@
     {
       key: 'hideVideoSidebar',
       label: 'Video sidebar',
+      hint: 'Hides the entire right column next to the video player',
       pages: ['watch', 'core'],
       defaultValue: false,
       css: 'ytd-watch-flexy #secondary, ytm-item-section-renderer[section-identifier="related-items"]' + HEAVY_HIDE,
@@ -94,6 +98,7 @@
     {
       key: 'hideRecommended',
       label: 'Up next videos',
+      hint: 'Hides recommended Up next videos beside and over the paused player',
       pages: ['watch', 'core'],
       parent: 'hideVideoSidebar',
       parentMode: 'subsumedBy',
@@ -109,6 +114,7 @@
     {
       key: 'hidePlaylist',
       label: 'Playlist panel',
+      hint: 'Hides the playlist queue box in the video sidebar',
       pages: ['watch'],
       parent: 'hideVideoSidebar',
       parentMode: 'subsumedBy',
@@ -118,6 +124,7 @@
     {
       key: 'hideLiveChat',
       label: 'Live chat',
+      hint: 'Hides and blocks live chat next to streams and premieres',
       pages: ['watch'],
       parent: 'hideVideoSidebar',
       parentMode: 'subsumedBy',
@@ -127,6 +134,7 @@
     {
       key: 'hideFundraiser',
       label: 'Fundraiser',
+      hint: 'Hides charity and fundraiser boxes under videos',
       pages: ['watch'],
       parent: 'hideVideoSidebar',
       parentMode: 'subsumedBy',
@@ -136,6 +144,7 @@
     {
       key: 'hideComments',
       label: 'Comments',
+      hint: 'Hides the entire comments section below videos',
       pages: ['watch', 'core'],
       defaultValue: false,
       css: [
@@ -149,6 +158,7 @@
     {
       key: 'hideProfilePhotos',
       label: 'Comment photos',
+      hint: 'Hides commenter profile pictures while keeping comment text',
       pages: ['watch', 'core'],
       parent: 'hideComments',
       parentMode: 'subsumedBy',
@@ -158,6 +168,7 @@
     {
       key: 'disableAutoplay',
       label: 'Stop autoplay',
+      hint: 'Turns off automatic playback of the next video when one ends',
       pages: ['watch', 'core'],
       defaultValue: true,
       css: '.ytp-autonav-endscreen-upnext-container, .ytp-autonav-endscreen-countdown-overlay, .ytm-autonav-overlay { display: none !important; }',
@@ -165,6 +176,7 @@
     {
       key: 'hideEndScreenCards',
       label: 'End screen cards',
+      hint: 'Hides video cards and suggested thumbnails at the end of a video',
       pages: ['watch'],
       defaultValue: true,
       css: [
@@ -181,6 +193,7 @@
     {
       key: 'hideSubscriptions',
       label: 'Subscriptions',
+      hint: 'Hides the Subscriptions link and feed from the sidebar and page',
       pages: ['core'],
       defaultValue: false,
       css: [
@@ -200,6 +213,7 @@
     {
       key: 'hideTopHeader',
       label: 'Top bar',
+      hint: 'Hides the top YouTube bar including search, logo, and account buttons',
       pages: ['home', 'search'],
       defaultValue: false,
       css: '#masthead-container, #frosted-glass, ytm-mobile-topbar-renderer { display: none !important; } ytd-app { --ytd-masthead-height: 0px !important; }',
@@ -207,6 +221,7 @@
     {
       key: 'hideNotifications',
       label: 'Notification bell',
+      hint: 'Hides the notification bell and stops notification badge requests',
       pages: ['home', 'search'],
       parent: 'hideTopHeader',
       parentMode: 'subsumedBy',
@@ -216,6 +231,7 @@
     {
       key: 'hideCreateButton',
       label: 'Create button',
+      hint: 'Hides the Create upload button in the top bar',
       pages: ['home', 'search'],
       parent: 'hideTopHeader',
       parentMode: 'subsumedBy',
@@ -228,6 +244,7 @@
     {
       key: 'hideVoiceSearch',
       label: 'Voice mic',
+      hint: 'Hides the microphone voice search button next to the search box',
       pages: ['home', 'search'],
       parent: 'hideTopHeader',
       parentMode: 'subsumedBy',
@@ -237,6 +254,7 @@
     {
       key: 'hideVideoInfo',
       label: 'Title & description',
+      hint: 'Hides the video title, channel bar, action buttons, and description',
       pages: ['watch'],
       defaultValue: false,
       css: 'ytd-watch-flexy ytd-watch-metadata, ytm-slim-video-metadata-section-renderer { display: none !important; }',
@@ -244,6 +262,7 @@
     {
       key: 'hideDescription',
       label: 'Description box',
+      hint: 'Hides the expandable description box under videos',
       pages: ['watch'],
       parent: 'hideVideoInfo',
       parentMode: 'subsumedBy',
@@ -253,6 +272,7 @@
     {
       key: 'hideButtonsBar',
       label: 'Like & share buttons',
+      hint: 'Hides the Like, Dislike, Share, and Save buttons under videos',
       pages: ['watch'],
       parent: 'hideVideoInfo',
       parentMode: 'subsumedBy',
@@ -262,6 +282,7 @@
     {
       key: 'hideChannel',
       label: 'Channel row',
+      hint: 'Hides the channel name, avatar, and Subscribe button under videos',
       pages: ['watch'],
       parent: 'hideVideoInfo',
       parentMode: 'subsumedBy',
@@ -273,12 +294,13 @@
       label: 'Screenshot button',
       pages: ['watch'],
       defaultValue: true,
-      hint: 'Player camera icon (Shift+S)',
+      hint: 'Adds a camera icon to the player to save and copy PNG frames (Shift+S)',
       css: '',
     },
     {
       key: 'hideAskAI',
       label: 'Ask YouTube & AI',
+      hint: 'Hides Ask YouTube buttons, AI chat panels, and AI video summaries',
       pages: ['home', 'watch', 'search', 'core'],
       defaultValue: true,
       css: [
@@ -295,6 +317,7 @@
     {
       key: 'hideCategoryChips',
       label: 'Topic pills',
+      hint: 'Hides the horizontal topic filter pills above feeds and search',
       pages: ['home', 'search', 'core'],
       defaultValue: true,
       css: [
@@ -307,6 +330,7 @@
     {
       key: 'hideInaptSearch',
       label: 'Related search shelves',
+      hint: 'Hides "People also watched" and "For you" shelves in search results',
       pages: ['search'],
       defaultValue: true,
       css: 'ytd-search ytd-shelf-renderer, ytd-search ytd-horizontal-card-list-renderer, ytd-search ytd-exploratory-results-renderer, ytm-search ytm-shelf-renderer, ytm-search ytm-horizontal-card-list-renderer { display: none !important; }',
@@ -314,6 +338,7 @@
     {
       key: 'hideMixes',
       label: 'Mix playlists',
+      hint: 'Hides auto-generated YouTube Mix playlists from feeds and search',
       pages: ['home', 'search'],
       defaultValue: true,
       css: [
@@ -327,6 +352,7 @@
     {
       key: 'disableAnnotations',
       label: 'In-video info cards',
+      hint: 'Hides in-video info card popups and top-right "i" card teasers',
       pages: ['watch'],
       defaultValue: true,
       css: '.ytp-cards-button, .ytp-cards-teaser, .ytp-cards-button-icon, .annotation, .video-annotations, .iv-branding { display: none !important; }',
@@ -334,6 +360,7 @@
     {
       key: 'hideExplore',
       label: 'Explore menu',
+      hint: 'Hides the Explore section (Trending, Gaming, Podcasts) in the left menu',
       pages: ['home'],
       defaultValue: true,
       css: 'ytd-guide-section-renderer:has(a[href="/gaming"], a[href="/feed/trending"], a[href="/feed/podcasts"], a[href="/feed/shopping"], a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"]), ytm-pivot-bar-item-renderer:has(.pivot-explore) { display: none !important; }',
@@ -341,6 +368,7 @@
     {
       key: 'hideMoreFromYT',
       label: 'More from YouTube',
+      hint: 'Hides YouTube Premium, Music, Kids, and Studio links in the left menu',
       pages: ['home'],
       defaultValue: true,
       css: 'ytd-guide-section-renderer:has(a[href="/premium"], a[href^="https://music.youtube.com"], a[href^="https://www.youtubekids.com"], a[href^="https://studio.youtube.com"]) { display: none !important; }',
@@ -348,6 +376,7 @@
     {
       key: 'hideMerch',
       label: 'Merch shelf',
+      hint: 'Hides creator merch and product shelves under videos',
       pages: ['watch'],
       defaultValue: true,
       css: 'ytd-merch-shelf-renderer, ytd-product-details-renderer { display: none !important; }',
@@ -355,6 +384,7 @@
     {
       key: 'hideEventTickets',
       label: 'Event tickets',
+      hint: 'Hides concert and live event ticket shelves under videos',
       pages: ['watch'],
       defaultValue: true,
       css: 'ytd-ticket-shelf-renderer { display: none !important; }',
@@ -363,36 +393,42 @@
       key: 'disableHoverPreviews',
       section: 'Performance',
       label: 'Stop hover previews',
+      hint: 'Stops animated previews from playing and loading when you hover a card',
       defaultValue: true,
       css: 'ytd-video-preview, #video-preview, #mouseover-overlay, #hover-overlays, ytm-video-preview-portal { display: none !important; pointer-events: none !important; }',
     },
     {
       key: 'disableAmbientMode',
       label: 'Turn off video glow',
+      hint: 'Turns off the blurred color glow behind the video player to save GPU',
       defaultValue: true,
       css: '#cinematics, #cinematics-container, ytd-watch-flexy #cinematics, ytm-cinematic-container-renderer { display: none !important; content-visibility: hidden !important; }',
     },
     {
       key: 'pruneDom',
       label: 'Free unused memory',
+      hint: 'Removes hidden comments, sidebars, and old pages from memory',
       defaultValue: true,
       css: '',
     },
     {
       key: 'releaseIdleIdb',
       label: 'Sleep background tabs',
+      hint: 'Closes idle database handles in hidden tabs so the browser can sleep them',
       defaultValue: true,
       css: '',
     },
     {
       key: 'hideSkeletons',
       label: 'Hide loading placeholders',
+      hint: 'Hides grey loading placeholder blocks before content appears',
       defaultValue: true,
       css: '#home-page-skeleton, #watch-page-skeleton, .watch-skeleton, ytd-ghost-grid-renderer { display: none !important; }',
     },
     {
       key: 'blockTelemetry',
       label: 'Block tracking',
+      hint: 'Blocks tracking beacons and strips tracking params without breaking watch history',
       defaultValue: true,
       css: '',
     },
@@ -400,6 +436,7 @@
       key: 'capQuality720p',
       section: 'Turbo',
       label: 'Cap quality at 720p',
+      hint: 'Starts videos at 720p to cut bandwidth and CPU without locking manual picks',
       defaultValue: false,
       css: '',
     },
@@ -407,44 +444,48 @@
       key: 'searchVideosOnly',
       label: 'Videos only in search',
       defaultValue: false,
-      hint: 'Hides channels and playlists from search',
+      hint: 'Shows only videos in search results by hiding channels and playlists',
       css: '',
     },
     {
       key: 'blockAv1',
       label: 'Lighter video codec',
       defaultValue: false,
-      hint: 'Uses VP9 instead of AV1 for lower CPU use',
+      hint: 'Prefers VP9 over AV1 video decoding to reduce CPU use on older devices',
       css: '',
     },
     {
       key: 'lowResThumbnails',
       label: 'Smaller thumbnails',
       defaultValue: false,
-      hint: 'Loads 320p thumbnails',
+      hint: 'Loads smaller 320p thumbnails instead of full-size images',
       css: '',
     },
     {
       key: 'disableAnimations',
       label: 'Instant menus',
+      hint: 'Turns off YouTube menu and UI animations so clicks feel instant',
       defaultValue: false,
       css: 'ytd-app *:not(#movie_player):not(#movie_player *), tp-yt-paper-dialog, tp-yt-iron-dropdown { animation-duration: 0s !important; transition-duration: 0s !important; }',
     },
     {
       key: 'hideAvatars',
       label: 'Hide channel photos',
+      hint: 'Hides channel avatars and blocks avatar image downloads',
       defaultValue: false,
       css: '#avatar-link, #avatar, #author-thumbnail, yt-avatar-shape, ytm-profile-icon { display: none !important; }',
     },
     {
       key: 'blockFonts',
       label: 'Use system fonts',
+      hint: 'Uses your system font instead of downloading YouTube custom webfonts',
       defaultValue: false,
       css: '',
     },
     {
       key: 'blockPlayerExtras',
       label: 'Skip Cast & miniplayer',
+      hint: 'Skips loading Chromecast, remote, offline, and miniplayer scripts',
       defaultValue: false,
       css: '',
     },
