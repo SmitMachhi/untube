@@ -73,7 +73,7 @@ Off by default.
 No frameworks, no build step, no dependencies.
 
 - `rules.js` stores options, defaults, presets, CSS rules, and dynamic `declarativeNetRequest` rules.
-- `playlist_tools.js` adds Watch Later bulk clear and save-playlist actions on `/playlist` pages.
+- `playlist_tools.js` adds a native playlist card pill to save public playlists to Watch Later or clear Watch Later (watched, short, long, keep newest, unavailable, keyword/channel, or all).
 - `untube.js` runs at `document_start` to inject `#untube-styles`, handle `PREF.f7` and SPA redirects, add the player screenshot icon, and prune hidden DOM nodes.
 - `page_hooks.js` runs in the `MAIN` world with zero `fetch`, `XHR`, or JSON monkey-patching. It cancels hover previews, closes idle IndexedDB handles, and swaps AV1 for VP9.
 - `sync_rulesets.js` seeds defaults on install and syncs dynamic DNR rules on change.
