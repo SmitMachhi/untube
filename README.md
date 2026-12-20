@@ -1,6 +1,6 @@
 # Untube
 
-Untube hides YouTube distractions and cuts wasted memory on desktop, mobile (`m.youtube.com`), and YouTube embeds. It also adds one-click video screenshots and bulk Watch Later cleanup.
+Untube hides YouTube distractions and cuts tab memory on desktop, mobile (`m.youtube.com`), and YouTube embeds. It also adds one-click video screenshots and bulk Watch Later cleanup.
 
 ![Untube before and after demo](screenshots/untube-demo.gif)
 
@@ -23,11 +23,11 @@ On Firefox, open `about:debugging#/runtime/this-firefox` and load `manifest.json
 
 The popup opens to six quick switches for Home feed, Shorts, video sidebar, comments, autoplay, and extra speed. You can open `Page clutter` or `Speed & video`, or just start typing to search all 45 switches. Every switch shows a short tooltip when you hover over it.
 
-You can pause Untube from the power icon or by pressing `Alt+Shift+U`. While Untube is paused, the toolbar icon dims and you can set a `10m`, `30m`, or `1h` timer to turn it back on automatically. If you unhide a pruned section while a YouTube tab is open, a `Reload tab` button appears inside the popup.
+You can pause Untube from the power icon or by pressing `Alt+Shift+U`. While Untube is paused, the toolbar icon dims and you can set a `10m`, `30m`, or `1h` timer to turn it back on automatically. If you turn a removed section back on while a YouTube tab is open, a `Reload tab` button appears inside the popup.
 
 - `Clean` is the default mode. It hides feeds, topic pills, Ask YouTube & AI, Shorts, mixes, merch, tickets, autoplay, info cards, and extra search shelves. Comments and 4K playback stay on.
 - `Focus` also hides the video sidebar, comments, title and description, the notification bell, and subscriptions.
-- `Fastest` turns on the extra speed switches while keeping channels and playlists in search results.
+- `Fastest` turns on all extra speed switches for the lightest browsing experience.
 
 ## Screenshots
 
@@ -39,68 +39,50 @@ Untube adds a camera icon to the YouTube player bar on desktop and embeds. You c
 
 ![Untube Watch Later save and cleanup tools](screenshots/watch-later.png)
 
-Watch Later tools stay on whenever Untube is active, and they never touch Liked Videos. Public playlists show a `Save all to Watch Later` button. Your Watch Later page shows a `Clear Watch Later` menu with 7 cleanup options (watched `≥80%`, short `<5m`, long `>30m`, keep newest N, unavailable, keyword or channel filter, or all videos).
+Public playlists show a `Save all to Watch Later` button. Your Watch Later page shows a `Clear Watch Later` menu with 7 cleanup options (watched `≥80%`, short `<5m`, long `>30m`, keep newest N, unavailable, keyword or channel filter, or all videos).
 
-## Numbers
+## Speed
+
+Most YouTube declutter extensions only hide clutter visually while YouTube keeps running heavy background work. Untube hides the clutter and frees up that wasted memory, without breaking playback when YouTube updates.
 
 These numbers compare stock YouTube against Untube v1.0.0 defaults on desktop `www.youtube.com`.
 
-| Metric | Baseline | Untube | Change |
+| Metric | Stock YouTube | Untube | Change |
 | --- | --- | --- | --- |
-| Watch page JS heap | `103.0 MB` | `82.1 MB` | `-20%` |
-| Watch page listeners | `14,103` | `8,311` | `-41%` |
-| Back-to-Home JS heap | `92.0 MB` | `67.5 MB` | `-27%` |
-| Leaked hidden SPA pages | `2` | `0` | `-100%` |
-| Search hover preview traffic | `1,810 KB` | `0 KB` | `-100%` |
-
-## Why
-
-Untube started as a fork of [Unhook NG](https://github.com/TheArchons/unhookng) because hiding elements with CSS leaves YouTube's heavy work running. Hidden pages stay in memory, card hovers stream video previews, ambient mode draws a blur canvas behind the player, and idle IndexedDB handles keep background tabs awake.
-
-Untube hides the clutter and removes that dead weight. It never patches `window.fetch`, `XHR`, or YouTube's internal JSON, so YouTube site updates do not break playback.
+| Video page memory | `103.0 MB` | `82.1 MB` | `-20%` |
+| Memory after going back home | `92.0 MB` | `67.5 MB` | `-27%` |
+| Leftover hidden pages | `2` | `0` | `-100%` |
+| Hover preview data | `1,810 KB` | `0 KB` | `-100%` |
 
 ## Speed defaults
 
-| Switch | Effect |
+| Switch | What it does |
 | --- | --- |
-| `Block tracking` | Drops logging beacons (`log_event`, `/api/stats/atr`, `ptracking`, `pcs/activeview`, `attribution_link`) and strips `pp`, `si`, and `is` URL params. Watch history stays untouched. |
-| `Hide loading placeholders` | Clears ghost grids and loading skeletons. |
-| `Turn off video glow` | Hides `#cinematics` and turns off YouTube's `PREF.f7` Ambient Mode flag. |
-| `Stop hover previews` | Cancels card hover events in `page_hooks.js` and blocks `i.ytimg.com/an_webp/`. |
-| `Free unused memory` | Removes hidden related cards, comment threads, skeletons, and idle SPA pages from `ytd-page-manager`. It never touches an active video or miniplayer. |
-| `Sleep background tabs` | Closes idle IndexedDB handles 15 seconds after a tab hides so Chrome can freeze it. |
+| `Block tracking` | Blocks YouTube tracking requests and strips tracking tags from links while keeping watch history working. |
+| `Hide loading placeholders` | Removes grey loading boxes and skeleton grids. |
+| `Turn off video glow` | Turns off the glowing background light behind the video player. |
+| `Stop hover previews` | Stops videos from auto-playing when you hover over a thumbnail. |
+| `Free unused memory` | Frees memory from hidden sections and old pages without touching your playing video. |
+| `Sleep background tabs` | Lets inactive YouTube tabs go to sleep after 15 seconds to save RAM. |
 
 ## Extra speed
 
 These switches are off by default.
 
-| Switch | Effect |
+| Switch | What it does |
 | --- | --- |
-| `Cap quality at 720p` | Sets the starting quality to 720p without overriding a lower pick. |
-| `Videos only in search` | Adds `&sp=EgIQAQ==` to search URLs when no custom filter is set. |
-| `Lighter video codec` | Swaps AV1 for VP9 so older laptops use less CPU. |
-| `Smaller thumbnails` | Rewrites large thumbnails to 320p `mqdefault.jpg`. |
-| `Instant menus` | Turns off UI animations and transitions. |
-| `Hide channel photos` | Hides channel avatars and blocks `yt3.ggpht.com`. |
-| `Use system fonts` | Drops custom web fonts while keeping UI icons. |
-| `Skip Cast & miniplayer` | Blocks Cast, remote, offline, endscreen, and miniplayer scripts. |
+| `Cap quality at 720p` | Starts videos at 720p without overriding a lower quality you pick. |
+| `Videos only in search` | Shows only videos in search results unless you pick another filter. |
+| `Lighter video codec` | Uses a lighter video format so older laptops run cooler and use less CPU. |
+| `Smaller thumbnails` | Loads smaller, faster-loading thumbnails. |
+| `Instant menus` | Turns off UI animations and fade effects. |
+| `Hide channel photos` | Hides channel profile pictures so pages load fewer images. |
+| `Use system fonts` | Uses your device's built-in fonts instead of downloading extra fonts. |
+| `Skip Cast & miniplayer` | Skips loading Cast, miniplayer, and endscreen extras you may not use. |
 
-## Files
+## Good to know
 
-Untube uses plain JavaScript and CSS with no frameworks, no build step, and no dependencies.
-
-- `rules.js` stores options, defaults, presets, CSS rules, and dynamic `declarativeNetRequest` rules.
-- `playlist_tools.js` adds the Watch Later buttons on playlist pages so you can save public playlists or clear Watch Later.
-- `untube.js` runs at `document_start`. It injects `#untube-styles`, updates `PREF.f7`, handles SPA redirects, adds the player screenshot button, and removes hidden DOM nodes.
-- `page_hooks.js` runs in the `MAIN` world without touching `fetch`, `XHR`, or JSON. It cancels hover previews, closes idle IndexedDB handles, and swaps AV1 for VP9.
-- `sync_rulesets.js` sets defaults on install, syncs dynamic DNR rules, dims the toolbar icon while paused, runs auto-resume timers, and handles `Alt+Shift+U`.
-- `popup.html` and `popup.js` render the popup with quick switches, drill-down menus, search, tooltips, dark and light themes, timed pause, and reset.
-
-You can run `sh release.sh` to build `untube.zip`.
-
-## Limits
-
-Untube runs on `www.youtube.com`, `m.youtube.com`, and YouTube embeds (including `youtube-nocookie.com`). If you turn a pruned section like comments or up-next videos back on while `Free unused memory` is enabled, you need to reload the tab. Your settings stay local in your browser (`storage.local`). There is no account and no cloud sync.
+Untube works on `www.youtube.com`, `m.youtube.com`, and YouTube embeds. If you turn comments or up-next videos back on while `Free unused memory` is enabled, reload the tab to bring them back. Your settings stay private on your device with no account and no tracking.
 
 ## License
 
