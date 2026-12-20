@@ -23,6 +23,8 @@
       --mono-on-thumb: #141415;
       --switch-off: #2c2c30;
       --thumb-off: #9c9ca2;
+      --menu-bg: #1e1e21;
+      --menu-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
       --danger-bg: rgba(229, 72, 77, 0.12);
       --danger-border: rgba(229, 72, 77, 0.3);
       --danger-ink: #fca5a5;
@@ -51,6 +53,8 @@
         --mono-on-thumb: #ffffff;
         --switch-off: #d4d4d8;
         --thumb-off: #ffffff;
+        --menu-bg: #ffffff;
+        --menu-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
         --danger-bg: rgba(220, 38, 38, 0.08);
         --danger-border: rgba(220, 38, 38, 0.24);
         --danger-ink: #991b1b;
@@ -76,6 +80,8 @@
       --mono-on-thumb: #ffffff;
       --switch-off: #d4d4d8;
       --thumb-off: #ffffff;
+      --menu-bg: #ffffff;
+      --menu-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
       --danger-bg: rgba(220, 38, 38, 0.08);
       --danger-border: rgba(220, 38, 38, 0.24);
       --danger-ink: #991b1b;
@@ -116,7 +122,7 @@
     .viewport {
       position: relative;
       overflow: hidden;
-      min-height: 392px;
+      min-height: 384px;
       background: var(--canvas);
     }
 
@@ -130,7 +136,7 @@
 
     .view-main {
       position: relative;
-      min-height: 392px;
+      min-height: 384px;
       transform: translateX(0);
       opacity: 1;
     }
@@ -293,38 +299,103 @@
       flex: 1;
     }
 
-    /* Modes zone — borderless segmented tabs */
-    .zone-modes {
-      padding: 8px 12px;
+    /* Single fixed-height Preset dropdown row */
+    .preset-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 40px;
+      padding: 0 12px 0 16px;
       border-bottom: 1px solid var(--hairline);
+      flex-shrink: 0;
     }
 
-    #presets {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
+    .preset-row-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+
+    .preset-actions {
+      display: flex;
+      align-items: center;
       gap: 4px;
     }
 
-    .preset-btn {
+    .preset-trigger {
       appearance: none;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
       gap: 6px;
       height: 28px;
+      padding: 0 8px 0 10px;
       border: none;
       border-radius: 6px;
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-fast) var(--ease-fast), transform var(--dur-fast) var(--ease-fast);
+    }
+
+    .preset-chevron {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-3);
+      transition: transform var(--dur-fast) var(--ease-fast);
+    }
+
+    .preset-chevron svg {
+      width: 14px;
+      height: 14px;
+      display: block;
+    }
+
+    .preset-trigger[aria-expanded="true"] .preset-chevron {
+      transform: rotate(180deg);
+    }
+
+    .preset-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      right: 12px;
+      min-width: 136px;
+      z-index: 20;
+      padding: 4px;
+      border-radius: 8px;
+      background: var(--menu-bg);
+      border: 1px solid var(--hairline-strong);
+      box-shadow: var(--menu-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .preset-item {
+      appearance: none;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 30px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 5px;
       background: transparent;
       color: var(--ink-2);
       font: inherit;
       font-size: 12px;
       font-weight: 500;
+      text-align: left;
       cursor: pointer;
-      transition: background-color var(--dur-fast) var(--ease-fast), color var(--dur-fast) var(--ease-fast), transform var(--dur-fast) var(--ease-fast);
+      transition: background-color var(--dur-fast) var(--ease-fast), color var(--dur-fast) var(--ease-fast);
     }
 
-    .preset-btn.is-active {
-      background: var(--surface);
+    .preset-item.is-active {
       color: var(--ink);
     }
 
@@ -334,23 +405,6 @@
       border-radius: 3px;
       background: var(--accent);
       flex-shrink: 0;
-    }
-
-    .custom-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      height: 24px;
-      margin-top: 4px;
-      padding: 0 4px 0 8px;
-      font-size: 12px;
-      color: var(--ink-3);
-    }
-
-    .custom-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
     }
 
     .text-btn {
@@ -824,10 +878,14 @@
       .icon-btn:hover,
       .back-btn:hover,
       .text-btn:hover:not(:disabled),
-      .preset-btn:hover:not(.is-active),
+      .preset-item:hover,
       .expand-btn:hover {
         background: var(--hover);
         color: var(--ink);
+      }
+
+      .preset-trigger:hover {
+        background: var(--surface-hover);
       }
 
       .power-btn:hover:not([aria-pressed="true"]) {
@@ -861,7 +919,7 @@
     @media (prefers-reduced-motion: no-preference) {
       .icon-btn:active,
       .power-btn:active,
-      .preset-btn:active,
+      .preset-trigger:active,
       .tile:active:not(:disabled),
       .nav-row:active,
       .text-btn:active:not(:disabled),
@@ -904,12 +962,16 @@
       </section>
 
       <div id="active-view" class="active-view">
-        <div class="zone-modes">
-          <div id="presets" role="group" aria-label="Modes"></div>
-          <div id="custom-bar" class="custom-bar" hidden>
-            <span class="custom-label"><span class="tally-dot" aria-hidden="true"></span><span>Custom</span></span>
-            <button type="button" id="custom-reset" class="text-btn">Reset</button>
+        <div id="preset-row" class="preset-row">
+          <span class="preset-row-label">Preset</span>
+          <div class="preset-actions">
+            <button type="button" id="custom-reset" class="text-btn" hidden>Reset</button>
+            <button type="button" id="preset-trigger" class="preset-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="preset-menu">
+              <span id="preset-label">Clean</span>
+              <span id="preset-chevron" class="preset-chevron" aria-hidden="true"></span>
+            </button>
           </div>
+          <div id="preset-menu" class="preset-menu" role="menu" aria-label="Presets" hidden></div>
         </div>
 
         <div class="zone-tiles">

@@ -48,6 +48,7 @@
     ],
     chevRight: [['path', { d: 'M6 4 L10 8 L6 12' }]],
     chevLeft: [['path', { d: 'M10 4 L6 8 L10 12' }]],
+    chevDown: [['path', { d: 'M4 6 L8 10 L12 6' }]],
     search: [
       ['circle', { cx: '7', cy: '7', r: '4.2' }],
       ['path', { d: 'M10.2 10.2 L13.5 13.5' }],
@@ -95,8 +96,11 @@
     const pausedView = doc.getElementById('paused-view');
     const activeView = doc.getElementById('active-view');
     const resumeButton = doc.getElementById('resume');
-    const presetsContainer = doc.getElementById('presets');
-    const customBar = doc.getElementById('custom-bar');
+    const presetRow = doc.getElementById('preset-row');
+    const presetTrigger = doc.getElementById('preset-trigger');
+    const presetLabelEl = doc.getElementById('preset-label');
+    const presetChevronEl = doc.getElementById('preset-chevron');
+    const presetMenu = doc.getElementById('preset-menu');
     const customResetBtn = doc.getElementById('custom-reset');
     const tilesContainer = doc.getElementById('tiles');
     const clutterCountEl = doc.getElementById('clutter-count');
@@ -135,6 +139,7 @@
     let pageContext = 'core';
     let currentTheme = null;
     let activeDrill = null; // null | 'clutter' | 'speed'
+    let presetMenuOpen = false;
     let searchQuery = '';
 
     function getEffectiveTheme() {
@@ -244,9 +249,32 @@
       searchIconWrap.textContent = '';
       searchIconWrap.appendChild(createIconSvg(doc, 'search'));
 
+      presetChevronEl.textContent = '';
+      presetChevronEl.appendChild(createIconSvg(doc, 'chevDown'));
+
       for (const slot of doc.querySelectorAll('.nav-chevron')) {
         slot.textContent = '';
         slot.appendChild(createIconSvg(doc, 'chevRight'));
+      }
+    }
+
+    function openPresetMenu() {
+      presetMenuOpen = true;
+      presetMenu.hidden = false;
+      presetTrigger.setAttribute('aria-expanded', 'true');
+      const activeItem = presetMenu.querySelector('.preset-item.is-active') || presetMenu.querySelector('.preset-item');
+      if (activeItem) {
+        activeItem.focus();
+      }
+    }
+
+    function closePresetMenu(restoreFocus) {
+      if (!presetMenuOpen) return;
+      presetMenuOpen = false;
+      presetMenu.hidden = true;
+      presetTrigger.setAttribute('aria-expanded', 'false');
+      if (restoreFocus) {
+        presetTrigger.focus();
       }
     }
 
@@ -255,16 +283,20 @@
       for (const preset of rules.PRESETS) {
         const btn = doc.createElement('button');
         btn.type = 'button';
-        btn.className = 'preset-btn';
+        btn.setAttribute('role', 'menuitemradio');
+        btn.className = 'preset-item';
         btn.dataset.preset = preset.id;
         if (preset.hint) {
           btn.title = preset.hint;
         }
-        btn.addEventListener('click', () => applySettingsPatch({ ...preset.settings }));
+        btn.addEventListener('click', () => {
+          closePresetMenu(true);
+          applySettingsPatch({ ...preset.settings });
+        });
         fragment.appendChild(btn);
         presetBtnById.set(preset.id, btn);
       }
-      presetsContainer.appendChild(fragment);
+      presetMenu.appendChild(fragment);
     }
 
     function buildTiles() {
@@ -487,24 +519,27 @@
 
     function renderPresets() {
       const matched = rules.matchPreset(currentSettings);
+      const matchedPreset = matched ? rules.PRESETS.find((p) => p.id === matched) : null;
+      presetLabelEl.textContent = matchedPreset ? matchedPreset.label : 'Custom';
+
       for (const preset of rules.PRESETS) {
         const btn = presetBtnById.get(preset.id);
         if (!btn) continue;
         const active = preset.id === matched;
         btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-pressed', String(active));
+        btn.setAttribute('aria-checked', String(active));
         btn.textContent = '';
+        const label = doc.createElement('span');
+        label.textContent = preset.label;
+        btn.appendChild(label);
         if (active) {
           const dot = doc.createElement('span');
           dot.className = 'tally-dot';
           dot.setAttribute('aria-hidden', 'true');
           btn.appendChild(dot);
         }
-        const label = doc.createElement('span');
-        label.textContent = preset.label;
-        btn.appendChild(label);
       }
-      customBar.hidden = !currentSettings[rules.MASTER_KEY] || Boolean(matched);
+      customResetBtn.hidden = isDefaultSettings(currentSettings);
     }
 
     function renderTiles() {
@@ -540,6 +575,9 @@
       currentSettings = settings;
       const enabled = Boolean(settings[rules.MASTER_KEY]);
 
+      if (!enabled) {
+        closePresetMenu(false);
+      }
       if (!enabled && activeDrill) {
         activeDrill = null;
         searchQuery = '';
@@ -577,6 +615,7 @@
 
     function openDrill(target) {
       if (!currentSettings[rules.MASTER_KEY]) return;
+      closePresetMenu(false);
       activeDrill = target;
       searchQuery = '';
       subSearchInput.value = '';
@@ -671,6 +710,21 @@
         applySettingsPatch({ ...rules.DEFAULTS });
       });
 
+      presetTrigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (presetMenuOpen) {
+          closePresetMenu(false);
+        } else {
+          openPresetMenu();
+        }
+      });
+
+      doc.addEventListener('click', (e) => {
+        if (presetMenuOpen && presetRow && !presetRow.contains(e.target)) {
+          closePresetMenu(false);
+        }
+      });
+
       for (const btn of doc.querySelectorAll('[data-drill]')) {
         btn.addEventListener('click', () => openDrill(btn.dataset.drill));
       }
@@ -681,6 +735,23 @@
       });
 
       doc.addEventListener('keydown', (e) => {
+        if (presetMenuOpen) {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            closePresetMenu(true);
+            return;
+          }
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            const items = Array.from(presetMenu.querySelectorAll('.preset-item'));
+            if (items.length === 0) return;
+            e.preventDefault();
+            const cur = items.indexOf(doc.activeElement);
+            const delta = e.key === 'ArrowDown' ? 1 : -1;
+            const next = cur < 0 ? 0 : (cur + delta + items.length) % items.length;
+            items[next].focus();
+            return;
+          }
+        }
         if (e.key === 'Escape' && activeDrill) {
           e.preventDefault();
           closeDrill();
