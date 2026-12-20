@@ -813,7 +813,7 @@
           : null;
         if (manifest && manifest.version) {
           if (brandLink) brandLink.title = `Untube v${manifest.version}`;
-          if (repoLink) repoLink.title = `GitHub · v${manifest.version}`;
+          if (repoLink) repoLink.title = `Please star Untube on GitHub (v${manifest.version})`;
         }
       } catch (_err) {
         // Keep static fallback title.
