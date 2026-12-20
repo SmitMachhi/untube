@@ -15,7 +15,6 @@
     home: 'Home',
     watch: 'Video',
     search: 'Search',
-    playlist: 'Playlist',
     core: 'Basics',
   });
 

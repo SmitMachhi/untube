@@ -341,7 +341,7 @@
         syncScreenshotButton(latestSettings, win.location.pathname);
         if (playlistTools) {
           playlistTools.sync(
-            rules.isEffective(latestSettings, 'watchLaterTools'),
+            Boolean(latestSettings[rules.MASTER_KEY]),
             win.location.pathname,
             win.location.href
           );
@@ -352,7 +352,7 @@
     function syncObserver(settings) {
       if (playlistTools) {
         playlistTools.sync(
-          rules.isEffective(settings, 'watchLaterTools'),
+          Boolean(settings[rules.MASTER_KEY]),
           win.location.pathname,
           win.location.href
         );
@@ -361,7 +361,7 @@
       const needAutoplay = rules.isEffective(settings, 'disableAutoplay') && isWatchLikePath(win.location.pathname);
       const needScreenshot = rules.isEffective(settings, 'screenshotButton') && isWatchLikePath(win.location.pathname);
       const needPlaylist =
-        rules.isEffective(settings, 'watchLaterTools') &&
+        Boolean(settings[rules.MASTER_KEY]) &&
         rules.normalizePathname(win.location.pathname) === '/playlist';
       if (!pruneSelector && !needAutoplay && !needScreenshot && !needPlaylist) {
         if (pruneObserver) {
